@@ -29,7 +29,7 @@ import mcp.types as types
 from mcp.server.mcpserver import MCPServer
 
 from ..config import RELEASE_PATH
-from ..datasets import DATASET, words_for
+from ..datasets import words_for
 from .analyses import ANALYSES, across_join, nearest
 from .data import Refusal, Release
 
@@ -77,7 +77,7 @@ def _bind(release, analysis):
 def create(path=RELEASE_PATH) -> MCPServer:
     release = Release(path)
     server = MCPServer("stats-desk-analysis", version="0.1.0", instructions=(
-        f"Analyses over {DATASET.publisher}'s published figures ({release.released}). Every figure is a "
+        f"Analyses over {words_for(release.tables.values()).publisher}'s published figures ({release.released}). Every figure is a "
         "published row; nothing averages rates. Results start with an id to cite."))
     for analysis in ANALYSES:
         server.tool(annotations=READ_ONLY)(_bind(release, analysis))

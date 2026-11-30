@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stats Desk</title>
-<meta name="description" content="Questions about India's labour statistics (MoSPI PLFS), answered by agents from published figures, every number checked.">
+<meta name="description" content="{{about}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -304,18 +304,18 @@ details.ev summary:hover { color: var(--fg); }
   <div class="wrap top-in">
     <div class="brand">
       <a class="wordmark" href="/">Stats <span>Desk</span></a>
-      <div class="tagline">India's labour statistics, answered by agents</div>
+      <div class="tagline">{{tagline}}</div>
     </div>
-    <div class="release"><span class="dot-live" aria-hidden="true"></span> MoSPI PLFS <b id="release">…</b></div>
+    <div class="release"><span class="dot-live" aria-hidden="true"></span> {{publisher}} <b id="release">…</b></div>
   </div>
 </header>
 
 <main>
   <section class="wrap ask" aria-labelledby="ask-h">
     <div>
-      <div class="eyebrow">Periodic Labour Force Survey</div>
-      <h1 id="ask-h">Ask about jobs and work in India.</h1>
-      <p class="intro">Every number in the answer comes from MoSPI's published tables, and you can open the figures behind each one.</p>
+      <div class="eyebrow">{{surveys}}</div>
+      <h1 id="ask-h">{{heading}}</h1>
+      <p class="intro">Every number in the answer comes from {{publisher}}'s published tables, and you can open the figures behind each one.</p>
       <ul class="how">
         <li><b>1</b><span>A lead agent reads what's published and splits your question into tasks.</span></li>
         <li><b>2</b><span>Analysts run each task as analyses on the published figures.</span></li>
@@ -327,12 +327,10 @@ details.ev summary:hover { color: var(--fg); }
     <form class="q" id="ask-form" novalidate>
       <div>
         <label class="lbl eyebrow" for="question">Your question</label>
-        <textarea id="question" name="question" rows="2" maxlength="500" placeholder="e.g. Is unemployment rising in 2026?"></textarea>
+        <textarea id="question" name="question" rows="2" maxlength="500" placeholder="e.g. {{first_question}}"></textarea>
       </div>
       <div class="examples" aria-label="Example questions">
-        <button type="button">Is unemployment rising in 2026?</button>
-        <button type="button">Where in India are women least likely to be in the labour force?</button>
-        <button type="button">How does unemployment differ between young men and women in cities?</button>
+{{questions}}
       </div>
       <div class="keyrow">
         <div class="seg" role="radiogroup" aria-label="Which Groq key pays for the question">
@@ -992,7 +990,8 @@ details.ev summary:hover { color: var(--fg); }
       freeLeft = j.left;
       $("#free-left").textContent = `${j.left} left today`;
       $("#per-day").textContent = j.per_day;
-      if (j.release) $("#release").textContent = j.release.replace(/ · data \w+$/, "");
+      // every dataset's release line, each without its fingerprint ("PLFS ... · data 962dfe; CPI ...")
+      if (j.release) $("#release").textContent = j.release.replace(/ · data \w+/g, "");
     } catch {}
   }
   async function examples() {

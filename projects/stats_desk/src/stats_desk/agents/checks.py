@@ -17,7 +17,6 @@ from itertools import combinations
 
 from ..core import events
 from ..core.tools import ToolError
-from ..datasets import DATASET
 from .analyst import Finding, compact
 
 CAUSE_WORDS = re.compile(r"\b(because|due to|caus\w*|leads? to|led to|results? in|as a result|"
@@ -96,7 +95,8 @@ def outliers_in(result):
 # the one number that says which way a result points: a gap's overall size, a correlation;
 # with what it is ("women minus men", "the correlation across states")
 DIRECTION = {"gap": re.compile(r"overall: .*?; (?P<what>.+? minus .+?) = (?P<n>[+-]?\d+(?:\.\d+)?) points"),
-             "relate": re.compile(r"ordinary correlation r = (?P<n>-?\d+(?:\.\d+)?)")}
+             # "36 states: ordinary correlation r = ...": the points (states, items, months) as relate names them
+             "relate": re.compile(r"\d+ (?P<points>[\w -]+?): ordinary correlation r = (?P<n>-?\d+(?:\.\d+)?)")}
 HEADER = re.compile(r"^((?:in|on) .+):$")
 
 
@@ -116,7 +116,7 @@ def held(analysis, result, recheck):
     if found is None:
         return []
     now = float(found["n"])
-    what, unit = (found["what"], " points") if analysis == "gap" else (f"the correlation across {DATASET.across_plural}", "")
+    what, unit = (found["what"], " points") if analysis == "gap" else (f"the correlation across {found['points']}", "")
     out, label, body = [], None, []
     for line in recheck.split("\n")[1:] + ["in end:"]:
         header = HEADER.match(line)

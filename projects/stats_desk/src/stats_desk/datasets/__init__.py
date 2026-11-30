@@ -9,7 +9,9 @@ Several datasets share dimensions (state, sector) under one name, with the same 
 same total: conformed dimensions, written so at the release (a source's own spelling is mapped
 in its file). So the analyses read every field's facts from one place (`CATALOG`), whichever
 dataset a table comes from; loading refuses two datasets that describe one field differently.
-`DATASET` is PLFS, for what is still written for it alone (its release job; the instructions).
+What the agents read and the web page says comes from the datasets a release holds (`Words`,
+`words_for`). `DATASET` is PLFS, for the tests written on PLFS's rows; no code reads it. Every
+dataset passes one check before quota is spent on it (tests/test_check.py).
 """
 
 import json
@@ -55,8 +57,10 @@ class Dataset:
         self.side_by_side = {f: x["side_by_side"] for f, x in d.items() if "side_by_side" in x}
         self.no_total = {f: x["no_total"] for f, x in d.items() if "no_total" in x}
         self.small_groups = {f for f, x in d.items() if x.get("small_groups")}
-        self.across = next(f for f, x in d.items() if x.get("across"))
-        self.across_plural = d[self.across]["plural"]
+        # relate's points when a call names none (states); any field with 10 or more groups, or the
+        # period, when it does. A dataset may name none: its relate calls name theirs
+        self.across = next((f for f, x in d.items() if x.get("across")), None)
+        self.across_plural = d[self.across]["plural"] if self.across else None
         self.identities = {frozenset(pair): i["because"] for i in data.get("identities", []) for pair in i["pairs"]}
         self.words = {k: i["words"] for k, i in self.indicators.items()}
         self.units = {k: i["unit"] for k, i in self.indicators.items()}
@@ -126,10 +130,13 @@ class Catalog:
         # a field shared by two datasets has one role in both (SHARED), so each is one kind
         self.measures = tuple(dict.fromkeys(f for ds in self.datasets for f in ds.measures))
         self.bands = tuple(dict.fromkeys(f for ds in self.datasets for f in ds.bands))
-        self.across = self.datasets[0].across
-        self.across_plural = self.datasets[0].across_plural
-        if any(ds.across != self.across for ds in self.datasets):
-            raise ValueError("datasets correlate across different fields")
+        # one default for relate's points across the datasets that name one (a call can name any)
+        named = [ds for ds in self.datasets if ds.across]
+        if len({ds.across for ds in named}) > 1:
+            raise ValueError("datasets name different default fields for relate: "
+                             + ", ".join(f"{ds.key} {ds.across}" for ds in named))
+        self.across = named[0].across if named else None
+        self.across_plural = named[0].across_plural if named else None
 
     def dataset_of(self, indicator: str) -> Dataset:
         return next(ds for ds in self.datasets if indicator in ds.indicators)
@@ -145,7 +152,7 @@ class Words:
     def __init__(self, datasets):
         self.datasets = list(datasets)
         one = self.one = self.datasets[0] if len(self.datasets) == 1 else None
-        self.publisher = self.datasets[0].publisher
+        self.publisher = " and ".join(dict.fromkeys(d.publisher for d in self.datasets))     # MoSPI
         self.examples = self.datasets[0].examples          # the first's (PLFS's): they show how to ask
         self.across, self.across_plural = self.datasets[0].across, self.datasets[0].across_plural
         # what code reruns a finding on, and what a figure is quoted with: the other measure only
@@ -153,10 +160,14 @@ class Words:
         measured = any(d.measures for d in self.datasets)
         self.rerun = "in the other period" + (" and on the other measure" if measured else "")
         self.quoted_with = "group, year and measure" if measured else "group and year"
+        # the units figures are quoted in: "%" when every indicator is a rate; CPI alone has an
+        # index too (one dataset's units can differ: it used to ask for its one unit, and CPI had none)
+        units = {u for d in self.datasets for u in d.units.values()}
+        self.unit = "%" if units == {"%"} else "%, none for an index,"
         if one:
             self.about = f"{one.subject}: {one.publisher}'s {one.name}, with {one.holds}"
             self.analyst_about = f"{one.subject} ({one.publisher}'s {one.name})"
-            self.cannot, self.unit = one.cannot, one.unit
+            self.cannot = one.cannot
             self.describes, self.describes_in, self.groups_mean = one.describes, one.describes_in, one.groups_mean
             return
         names = " and ".join(d.name for d in self.datasets)
@@ -164,8 +175,6 @@ class Words:
                       + "; ".join(f"{d.name} ({d.subject}), with {d.holds}" for d in self.datasets))
         self.analyst_about = f"India's official statistics ({self.publisher}'s {names})"
         self.cannot = ", ".join(f"{d.cannot} ({d.name})" for d in self.datasets)
-        units = {u for d in self.datasets for u in d.units.values()}
-        self.unit = "%" if units == {"%"} else "%, none for an index,"
         self.describes = ", or ".join(dict.fromkeys(d.describes for d in self.datasets))
         self.describes_in = ", or ".join(dict.fromkeys(d.describes_in for d in self.datasets))
         self.groups_mean = "; ".join(dict.fromkeys(d.groups_mean for d in self.datasets))
@@ -193,7 +202,7 @@ def words_for(tables) -> Words:
     """The words for the datasets these tables (names, or Table objects) come from."""
     keys = {getattr(t, 'indicator', str(t).split('_')[0]) for t in tables}
     found = [d for d in DATASETS.values() if keys & set(d.indicators)]
-    return Words(found or [DATASET])
+    return Words(found or list(DATASETS.values()))
 
 
 def indicator_pattern(dataset=CATALOG) -> str:

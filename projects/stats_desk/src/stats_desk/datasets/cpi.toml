@@ -25,6 +25,14 @@ describes_in = "prices in them"
 # what a figure at every total is about (PLFS's: everyone)
 everyone = "all items"
 
+# the web page's words for this dataset (api/app.py fills the page from every dataset the
+# release holds); never shown to an agent
+[web]
+survey = "Consumer Price Index"
+topic = "consumer prices"
+asks = "prices"
+questions = ["Is food inflation rising or falling?", "Which states have the highest inflation now?"]
+
 [source]
 mcp = "CPI"
 # selectors MoSPI's get_data needs, which it otherwise quietly defaults (base_year to 2012, not
@@ -65,6 +73,8 @@ code = 1
 unit = "%"
 base = "2024"
 name = "consumer price inflation (% on a year earlier), 2024 base"
+# what it measures, in a line: a task's boxes (agents/choosing.py) are labelled with it
+means = "how fast consumer prices are rising: the % change in the price index from the same month a year earlier"
 # where the list of items and weights changes inside the table: a result on both sides says so;
 # `says`: this change's own words, besides any change of method's (agents/analyst.py), that
 # tell code a claim mentions it
@@ -76,6 +86,7 @@ code = 2
 unit = ""
 base = "2024"
 name = "consumer price index (2024 = 100)"
+means = "the level of consumer prices, against the base year's 100"
 # where the list of items and weights changes inside the table: a result on both sides says so;
 # `says`: this change's own words, besides any change of method's (agents/analyst.py), that
 # tell code a claim mentions it
@@ -87,6 +98,7 @@ code = 3
 unit = "%"
 base = "2012"
 name = "consumer price inflation (% on a year earlier), 2012 base, to 2025"
+means = "how fast consumer prices are rising: the % change in the price index from the same month a year earlier"
 # the same figure on another base: a period one table lacks, the other is named for (MoSPI
 # publishes 2025's inflation on the 2012 base only)
 same_as = "inflation"
@@ -100,6 +112,7 @@ code = 4
 unit = ""
 base = "2012"
 name = "consumer price index (2012 = 100), to 2025"
+means = "the level of consumer prices, against the base year's 100"
 same_as = "priceindex"
 words = 'price index|price level|index (?:value|level)|prices? (?:are|were|have|has) (?:now )?(?:above|higher|risen)'
 
@@ -120,33 +133,60 @@ total = "rural + urban"
 synonyms = { rural = ["rural areas", "villages"], urban = ["urban areas", "towns", "cities", "towns and cities"] }
 
 # the items priced, as a hierarchy: an empty level is all of the one above it
+# `plural`: what relate calls a field's groups when they are its points ("44 groups: ordinary
+# correlation ..."); a field with fewer than 10 groups is never one
 [dimensions.division]
 total = "CPI (General)"
 synonyms = { "CPI (General)" = ["general", "headline", "overall", "all items"], "Food and beverages" = ["food"] }
 contains = { "Consumer Food Price" = "a separate food price index of the 2012 base, overlapping Food and beverages" }
+plural = "divisions"
 
 [dimensions.group]
 total = "all"
 empty_is_total = true
 within = "division"
+plural = "groups"
 
 [dimensions.class]
 total = "all"
 empty_is_total = true
 within = "group"
+plural = "classes"
 
 [dimensions.sub_class]
 total = "all"
 empty_is_total = true
 within = "class"
+plural = "sub-classes"
 
 [dimensions.item]
 total = "all"
 empty_is_total = true
 within = "sub_class"
+plural = "items"
 
 [[contrasts]]
 field = "sector"
 a = "urban"
 b = "rural"
 label = "urban minus rural"
+
+# Examples in the instructions and tool descriptions, in this dataset's groups, for a desk that
+# answers from CPI alone (with PLFS, the first dataset's show how to ask). Never a span case's
+# groups or answers: an example that answers a test question steers it (evals/data/leak.json,
+# tests/test_check.py).
+[examples]
+one_group = { state = "Gujarat", sector = "urban" }
+by = "division"
+some_groups = { sector = ["rural", "urban"] }
+several_groups = [{ state = "Gujarat", sector = "rural" }, { division = "Health", sector = "urban" }]
+group_in_list = { state = "Gujarat", sector = "urban" }
+every_group = "by division"
+few_groups = "rural and urban"
+differ_groups = "rural prices in one state, and urban health prices across India"
+value_lists = '{"sector": ["rural", "urban"], "period": ["2026-01", "2026-06"]}'
+compare_where = "urban prices only"
+gap = "`field` sector, `a` urban, `b` rural"
+average_groups = "rural and urban inflation don't average to the combined figure"
+relate = "inflation in two months (x_table and y_table inflation_monthly, each with its own period)"
+relate_by = "sector"

@@ -31,6 +31,7 @@ minute limit, and notices a closed page, which stops the question (desk.py says 
 
 import asyncio
 import hashlib
+import html
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -42,7 +43,7 @@ from .. import config
 from ..agents.record import Record
 from ..analysis.data import Release
 from ..core import trace
-from ..datasets import DATASET
+from ..datasets import words_for
 from .analysis_server import SharedAnalysisServer
 from .desk import MAX_RUNNING, Ask, Desk, check_groq_key
 from .store import Store, from_env
@@ -93,6 +94,38 @@ def _key(header) -> str | None:
     return (header or "").strip() or None
 
 
+def _and(items) -> str:
+    items = list(dict.fromkeys(items))
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def page_words(datasets) -> dict:
+    """The page's words, from the datasets the release holds (each description's [web]): one
+    dataset reads as it always did ("India's labour statistics", "Ask about jobs and work in
+    India."), several are named together."""
+    web = [d.data["web"] for d in datasets]
+    publisher = _and(d.publisher for d in datasets)
+    topics = _and(w["topic"] for w in web)
+    questions = [q for w in web for q in w["questions"]]
+    return {
+        "about": f"Questions about India's {topics} ({publisher} {_and(d.name for d in datasets)}), "
+                 "answered by agents from published figures, every number checked.",
+        "tagline": f"India's {topics}, answered by agents",
+        "publisher": publisher,
+        "surveys": " · ".join(w["survey"] for w in web),
+        "heading": f"Ask about {web[0]['asks']} in India." if len(web) == 1 else f"Ask about India's {topics}.",
+        "first_question": questions[0],
+        "questions": "\n".join(f'        <button type="button">{html.escape(q)}</button>' for q in questions),
+    }
+
+
+def render(page: str, words: dict) -> str:
+    """The page with its {{marks}} filled: every value escaped but the buttons, built escaped."""
+    for k, v in words.items():
+        page = page.replace("{{" + k + "}}", v if k == "questions" else html.escape(v, quote=True))
+    return page
+
+
 def create_app(store: Store | None = None, connect=None, check_key=check_groq_key,
                release_path=config.RELEASE_PATH, max_running=MAX_RUNNING, free_keys=config.FREE_KEYS,
                free_per_visitor=config.FREE_PER_VISITOR_PER_DAY) -> FastAPI:
@@ -100,6 +133,7 @@ def create_app(store: Store | None = None, connect=None, check_key=check_groq_ke
     default the machine's shared analysis server."""
     release = Release(release_path)                 # read once: the profiles and what's released
     profiles, released = dict(release.profiles), release.released
+    words = page_words(words_for(release.tables.values()).datasets)
     release.close()
     shared = None
     if connect is None:
@@ -117,13 +151,13 @@ def create_app(store: Store | None = None, connect=None, check_key=check_groq_ke
         trace.flush()
 
     app = FastAPI(title="Stats Desk", lifespan=lifespan,
-                  description=f"Questions about {DATASET.subject} ({DATASET.publisher}'s {DATASET.name}), "
-                              "answered by agents from published figures, every number checked.")
+                  description=words["about"])
+    page_text = render(PAGE.read_text(encoding="utf-8"), words)
     app.state.desk = desk
 
     @app.get("/", include_in_schema=False)
     async def page():
-        return HTMLResponse(PAGE.read_text(encoding="utf-8"))
+        return HTMLResponse(page_text)
 
     @app.get("/free")
     async def free(request: Request):

@@ -28,7 +28,7 @@ from typing import Annotated
 
 from pydantic import WithJsonSchema
 
-from ..datasets import CATALOG, DATASET, words_for
+from ..datasets import CATALOG, WORDS, words_for
 from . import compute
 from .compute import num, pts, spread
 from .data import (BAND_FIELDS, CONTAINS, DEFAULTS, MEASURE_FIELDS, MEASURES, SHOWN, SIDE_BY_SIDE, TIME, TOTAL,
@@ -36,9 +36,8 @@ from .data import (BAND_FIELDS, CONTAINS, DEFAULTS, MEASURE_FIELDS, MEASURES, SH
 
 # the dimension relate correlates across (state), and what such a correlation describes
 ACROSS, ACROSS_PLURAL = CATALOG.across, CATALOG.across_plural
-PUBLISHER = DATASET.publisher
+PUBLISHER = WORDS.publisher
 NO_MARGINS = f"not a test of statistical significance: {PUBLISHER}'s data carries no margins of error"
-DESCRIBES = f"this describes {ACROSS_PLURAL} ({DATASET.describes_in}), not causes"
 
 
 def describes(*tables) -> str:
@@ -48,40 +47,43 @@ def describes(*tables) -> str:
 
 # The defaults are said once, in tables() and the analyst's instructions: repeated in each of the
 # 8 parameters that take a `where`, they cost ~360 tokens on every call an analyst makes.
-_EX = DATASET.examples
+_EX = WORDS.examples        # the first dataset's (PLFS's): they show how to ask (datasets.Words)
 
 
-def defaults_rule(fields=None) -> str:
+def examples_of(*tables) -> dict:
+    """The examples for these tables, in their datasets' groups (several: the first's)."""
+    return words_for(tables).examples
+
+
+def defaults_rule(fields=None, examples=_EX) -> str:
     """How groups are chosen, and the totals and defaults of the release's own fields (all the
-    datasets' when not given): a release without CPI's tables doesn't list CPI's totals."""
+    datasets' when not given): a release without CPI's tables doesn't list CPI's totals.
+    `examples`: those of the release's datasets."""
     totals = [v for f, v in TOTAL.items() if fields is None or f in fields]
     defaults = sorted((f, d) for f, d in DEFAULTS.items() if fields is None or f in fields)
     return "\n".join([
         "choosing groups, the same in every analysis (the total always comes with them):",
-        f"- one group: set its fields in where, e.g. {json.dumps(_EX['one_group'])}",
-        f'- every group of a field: by, e.g. by "{_EX["by"]}"',
-        f"- some groups of one field: a list as that field's value, e.g. where {json.dumps(_EX['some_groups'])}",
-        f"- groups that differ in more than one field: where a list of groups, e.g. {json.dumps(_EX['several_groups'])}",
+        f"- one group: set its fields in where, e.g. {json.dumps(examples['one_group'])}",
+        f'- every group of a field: by, e.g. by "{examples["by"]}"',
+        f"- some groups of one field: a list as that field's value, e.g. where {json.dumps(examples['some_groups'])}",
+        f"- groups that differ in more than one field: where a list of groups, e.g. {json.dumps(examples['several_groups'])}",
         f"fields not set are at their total ({', '.join(dict.fromkeys(totals))}; for any field, total works "
         f"too); " + "".join(f"{f} is {d}, " if f in BAND_FIELDS else f"{f} {d}, " for f, d in defaults)
         + "period the latest, unless set"])
 
 
-DEFAULTS_RULE = defaults_rule(DATASET.dimensions)       # PLFS's (the eval's leak test reads it)
 # Sent with 11 parameters on every analyst call: the groups are explained once, in the tables
 # list, so this only points there (Pydantic's own schema for the type and an explanation here
 # were 68 tokens each, ~450 a call)
 Where = Annotated[dict | list[dict] | None,
                   WithJsonSchema({"type": ["object", "array", "null"],
                                   "description": 'the groups: see "choosing groups" in the tables list'})]
-# what a question's words are in the tables (live run: the lead took "cities" to be
-# unpublished, though urban by gender is in both the annual and the monthly tables)
-MEANINGS = f"what the groups mean: {DATASET.groups_mean}"     # PLFS's (the eval's leak test reads it)
-
-
-def meanings(release) -> str:
-    """What the groups mean, for the datasets the release's tables come from."""
-    return f"what the groups mean: {words_for(release.tables.values()).groups_mean}"
+def meanings(release=None, words=None) -> str:
+    """What the groups mean, for the datasets the release's tables come from (or `words`'): what
+    a question's words are in the tables (live run: the lead took "cities" to be unpublished,
+    though urban by gender is in both the annual and the monthly tables)."""
+    w = words or words_for(release.tables.values())
+    return f"what the groups mean: {w.groups_mean}"
 
 
 def _result(kind, args, lines):
@@ -125,7 +127,8 @@ def tables(release, name: str | None = None) -> str:
               for t in release.tables.values()]
     lines.append("profiles: " + ", ".join(release.profiles))
     lines.append(meanings(release))
-    lines.append(defaults_rule({f for t in release.tables.values() for f in t.fields}))
+    lines.append(defaults_rule({f for t in release.tables.values() for f in t.fields},
+                               examples_of(*release.tables.values())))
     # the exact spelling of every group, once: a wrong guess ("graduate") costs a refused call
     values = {}
     for t in release.tables.values():
@@ -278,7 +281,7 @@ def _custom(t, where, periods=True, by=None, lists=False):
         raise Refusal("give by or a list of groups, not both")
     if not 2 <= len(where) <= MAX_GROUPS and not (lists and len(where) == 1):
         raise Refusal(f"give 2 to {MAX_GROUPS} groups in the list")
-    one = json.dumps(DATASET.examples["group_in_list"])
+    one = json.dumps(examples_of(t)["group_in_list"])        # in this table's own groups
     if any(not isinstance(w, dict) for w in where):
         raise Refusal(f"each group in the list is one set of settings, e.g. {one}")
     expanded = []
@@ -858,117 +861,174 @@ def _trend_by(t, drawn, start, end, args):
     return _result("trend", args, lines)
 
 
-# ---------------------------------------------------------------- across states
+# ---------------------------------------------------------------- across states, any field, or time
 
-def _sides(release, x_table, y_table, x_where, y_where):
+OVER_TIME, MIN_POINTS = compute.PERIOD, compute.MIN_POINTS     # relate's `across` "period"
+
+
+def _enough(t) -> list:
+    """What relate can take as its points in this table: every field with at least MIN_POINTS
+    groups (not a setting: its values are measures or overlapping bands), and the period when
+    the table holds that many periods."""
+    fields = [f for f in t.fields if f not in (*t.measures, *t.bands)
+              and len([v for v in t.values[f] if v != TOTAL.get(f)]) >= MIN_POINTS]
+    return fields + ([OVER_TIME] if len(t.periods) >= MIN_POINTS else [])
+
+
+def _sides(release, x_table, y_table, x_where, y_where, across=ACROSS):
+    tx, ty = release.table(x_table), release.table(y_table or x_table)
+    if across == OVER_TIME and tx.freq is not ty.freq:
+        raise Refusal(f"relate over time pairs like periods: {tx.name} is {tx.freq.name}, {ty.name} "
+                      f"{ty.freq.name}; take two tables of one frequency (join puts them side by side)")
     sides = []
     for name, where in ((x_table, x_where), (y_table or x_table, y_where)):
         t = release.table(name)
-        if ACROSS not in t.fields:
-            kinds = sorted({u.freq.name for u in release.tables.values() if ACROSS in u.fields})
-            raise Refusal(f"{name} has no {ACROSS_PLURAL}; relate works across {ACROSS_PLURAL} "
-                          f"(the {' and '.join(kinds)} tables)")
-        if where and ACROSS in where:
-            raise Refusal(f"relate compares {ACROSS_PLURAL}; leave {ACROSS} out of where")
-        s = t.settings(where, vary=[ACROSS])
-        if len(t.groups(s, ACROSS)) < 2:
-            raise Refusal(t.missing(s, [ACROSS]))
+        plural = compute.points(across, t)
+        if across == OVER_TIME:
+            if where and {"period", "year"} & set(where):
+                raise Refusal("relate over time takes every period both tables have; leave period out of where")
+            s = t.settings(where)
+            if len(t.rows(s, all_periods=True)) < 2:
+                raise Refusal(t.missing(s))
+        else:
+            if across not in t.fields:
+                having = [u.name for u in release.tables.values() if across in u.fields]
+                # the tables that have them, by name (span-test refusals name what to use instead);
+                # a release without any (a dataset with no states) says that, not an empty list
+                raise Refusal(f"{name} has no {plural}; relate works across {plural}"
+                              + (f" (tables with them: {', '.join(having)})" if having
+                                 else f", and no table here has {plural}")
+                              + (f"; or give across: {', '.join(_enough(t))}" if _enough(t) else ""))
+            if across != ACROSS and across not in _enough(t):
+                n = len([v for v in t.values[across] if v != TOTAL.get(across)])
+                raise Refusal(f"{name}: {across} has {n} groups; a correlation needs {MIN_POINTS} or more points"
+                              + (f"; across can be: {', '.join(_enough(t))}" if _enough(t) else ""))
+            if where and across in where:
+                raise Refusal(f"relate compares {plural}; leave {across} out of where")
+            s = t.settings(where, vary=[across])
+            if len(t.groups(s, across)) < 2:
+                raise Refusal(t.missing(s, [across]))
         sides.append((t, s))
     (tx, sx), (ty, sy) = sides
-    if tx is ty and sx.values == sy.values and sx.period == sy.period:
+    if tx is ty and sx.values == sy.values and (across == OVER_TIME or sx.period == sy.period):
         raise Refusal("x and y are the same figures; set y_where (or y_table) to something else")
     return tx, sx, ty, sy
 
 
+def _pairs(c, plural, both) -> str:
+    """Each point's two figures; of more than MAX_LOOKUPS points (CPI's 358 items), the 5 with the
+    highest x and the 5 with the lowest."""
+    shown = both
+    head = f"{plural} (x, y): "
+    if len(both) > MAX_LOOKUPS:
+        order = sorted(both, key=lambda k: -c["x"][k])
+        shown = order[:5] + ["..."] + order[-5:]
+        head = f"{plural} (x, y), the 5 highest and lowest x of {len(both)}: "
+    return head + "; ".join(k if k == "..." else f"{k} {num(c['x'][k])}, {num(c['y'][k])}" for k in shown)
+
+
 def relate(release, x_table: str, y_table: str | None = None, x_where: Where = None,
-           y_where: Where = None, by: str | None = None) -> str:
+           y_where: Where = None, by: str | None = None, across: str | None = None) -> str:
     """Do two figures go together across $across_plural? E.g. $ex_relate, each with its own `x_where` and `y_where`: the correlation,
-    the $across_plural that drive it, and whether the link is true by definition. Several groups (`by`, or
-    the groups in x_where): a correlation within each, with the total; each group's settings
-    apply to both figures. Describes $across_plural ($describes), not causes."""
-    args = {"x_table": x_table, "y_table": y_table, "x_where": x_where, "y_where": y_where}
+    the points that drive it, and whether the link is true by definition. `across`: the points,
+    $across_plural unless set: any field with 10 or more groups, or "period" (each period both
+    tables have is a point). Several groups (`by`, or the groups in x_where): a correlation within
+    each, with the total; each group's settings apply to both figures. Describes the points
+    ($across_plural: $describes), not causes."""
+    args = {"x_table": x_table, "y_table": y_table, "x_where": x_where, "y_where": y_where, "across": across}
     groups = _custom(release.table(x_table), x_where)
     if groups:
         # like `by`: each group's settings apply to both figures
         if by or isinstance(y_where, list):
             raise Refusal("give the list of groups in x_where only (each applies to both figures), and no by")
         return _result("relate", args, _within(relate, release, groups,
-                                               {"x_table": x_table, "y_table": y_table, "y_where": y_where},
+                                               {"x_table": x_table, "y_table": y_table, "y_where": y_where,
+                                                "across": across},
                                                key="x_where", also="y_where"))
+    across = across or ACROSS
     x_where, by, cx = _listed(release.table(x_table), x_where, by)
     y_where, by, cy = _listed(release.table(y_table or x_table), y_where, by)
     if cx and cy and set(cx) != set(cy):
         raise Refusal("list the same groups in x_where and y_where, or in one of them only")
     if by:
-        return _relate_by(release, x_table, y_table, x_where, y_where, by, cx or cy, {**args, "by": by})
-    tx, sx, ty, sy = _sides(release, x_table, y_table, x_where, y_where)
-    lines = [f"x: {tx.describe(sx, [ACROSS])}", f"y: {ty.describe(sy, [ACROSS])}"]
-    c = compute.relate(tx, sx, ty, sy)
-    # the states left out of the pairing, said as join says them (before, dropped unsaid: the
+        return _relate_by(release, x_table, y_table, x_where, y_where, by, cx or cy, {**args, "by": by}, across)
+    tx, sx, ty, sy = _sides(release, x_table, y_table, x_where, y_where, across)
+    plural = compute.points(across, tx)
+    c = compute.relate(tx, sx, ty, sy, across)
+    both = sorted(set(c["x"]) & set(c["y"]))
+    if across == OVER_TIME:                 # the stretch both have, not each side's latest period
+        span = f"{both[0]} to {both[-1]}" if both else None
+        lines = [f"x: {tx.describe(sx, period=span)}", f"y: {ty.describe(sy, period=span)}"]
+    else:
+        lines = [f"x: {tx.describe(sx, [across])}", f"y: {ty.describe(sy, [across])}"]
+    # the points left out of the pairing, said as join says them (before, dropped unsaid: the
     # 2012 base's two old territories, and states one survey doesn't cover)
     unpaired = [f"not in {side} ({t.name}): " + "; ".join(map(str, c[f"only_{other}"]))
                 for side, other, t in (("x", "y", tx), ("y", "x", ty)) if c[f"only_{other}"]]
     if c.get("too_few"):
-        lines.append(f"only {c['n']} {ACROSS_PLURAL} have both figures: too few for a correlation (10 needed)")
+        lines.append(f"only {c['n']} {plural} have both figures: too few for a correlation ({MIN_POINTS} needed)")
         return _result("relate", args, lines + unpaired)
     if c.get("pearson") is None or c.get("spearman") is None:
-        lines.append(f"one of the two doesn't vary across {ACROSS_PLURAL}: no correlation")
+        lines.append(f"one of the two doesn't vary across {plural}: no correlation")
         return _result("relate", args, lines)
-    lines.append(f"{c['n']} {ACROSS_PLURAL}: ordinary correlation r = {c['pearson']:.2f}, "
+    lines.append(f"{c['n']} {plural}: ordinary correlation r = {c['pearson']:.2f}, "
                  f"rank correlation rho = {c['spearman']:.2f}")
     lines += unpaired
-    lines.append(compute.strength(c["pearson"], c["n"]))
+    lines.append(compute.strength(c["pearson"], c["n"], plural))
     if c["agree"]:
         lines.append("the two agree")
     else:
-        lines.append(f"they disagree: a few {ACROSS_PLURAL} pull the ordinary one; r without each: " + ", ".join(
+        lines.append(f"they disagree: a few {plural} pull the ordinary one; r without each: " + ", ".join(
             f"{m['name']} {m['pearson_without']:.2f}" for m in c["most_influential"]))
     if c["built_in"]:
         lines.append(f"BUILT IN, not a finding: {c['built_in']}")
-    lines.append(describes(tx, ty))
-    lines.append(f"{ACROSS_PLURAL} (x, y): " + "; ".join(
-        f"{k} {num(c['x'][k])}, {num(c['y'][k])}" for k in sorted(set(c["x"]) & set(c["y"]))))
+    lines.append(describes(tx, ty) if across == ACROSS else f"this describes {'these ' if across == OVER_TIME else ''}{plural}, not causes")
+    lines.append(_pairs(c, plural, both))
     return _result("relate", args, lines)
 
 
-def _relate_by(release, x_table, y_table, x_where, y_where, by, chosen, args):
+def _relate_by(release, x_table, y_table, x_where, y_where, by, chosen, args, across=ACROSS):
     """relate within each group of `by` (the chosen ones, if listed) and the total: one
-    correlation per group, the states' figures left out (relate without `by` lists them)."""
+    correlation per group, the points' figures left out (relate without `by` lists them)."""
     tx = release.table(x_table)
     ty = release.table(y_table or x_table)
-    if by == ACROSS:
-        raise Refusal(f"relate compares {ACROSS_PLURAL} already; give by another field, e.g. {DATASET.examples['relate_by']}")
+    plural = compute.points(across, tx)
+    if by == across:
+        raise Refusal(f"relate compares {plural} already; give by another field, e.g. {examples_of(tx)['relate_by']}")
     for t, where in ((tx, x_where), (ty, y_where)):
         _field(t, by, where, "compared")
     groups = [g for g in tx.values[by] if g != TOTAL.get(by) and g in ty.values[by]
               and (chosen is None or g in chosen)]
     if by in TOTAL:
         groups.append(TOTAL[by])
-    lines = [f"x: {tx.describe(tx.settings(x_where, vary=[ACROSS, by]), [ACROSS, by])}",
-             f"y: {ty.describe(ty.settings(y_where, vary=[ACROSS, by]), [ACROSS, by])}"]
+    vary = [by] if across == OVER_TIME else [across, by]
+    lines = [f"x: {tx.describe(tx.settings(x_where, vary=vary), vary)}",
+             f"y: {ty.describe(ty.settings(y_where, vary=vary), vary)}"]
     done, refusals = 0, []
     for g in groups:
         name = _total(by) if g == TOTAL.get(by) else g
         try:
-            gx, sx, gy, sy = _sides(release, x_table, y_table, {**(x_where or {}), by: g}, {**(y_where or {}), by: g})
+            gx, sx, gy, sy = _sides(release, x_table, y_table, {**(x_where or {}), by: g}, {**(y_where or {}), by: g},
+                                    across)
         except Refusal as e:
             refusals.append(e)
             lines.append(f"{name}: not published ({_why(e)})")
             continue
-        c = compute.relate(gx, sx, gy, sy)
+        c = compute.relate(gx, sx, gy, sy, across)
         if c.get("too_few") or c.get("pearson") is None or c.get("spearman") is None:
-            lines.append(f"{name}: too few {ACROSS_PLURAL} with both figures, or no variation: no correlation")
+            lines.append(f"{name}: too few {plural} with both figures, or no variation: no correlation")
             continue
         done += 1
-        lines.append(f"{name}: {c['n']} {ACROSS_PLURAL}, r = {c['pearson']:.2f}, rho = {c['spearman']:.2f}; "
-                     f"{compute.strength(c['pearson'], c['n'])}"
-                     + ("" if c["agree"] else f"; the two disagree: a few {ACROSS_PLURAL} pull r")
+        lines.append(f"{name}: {c['n']} {plural}, r = {c['pearson']:.2f}, rho = {c['spearman']:.2f}; "
+                     f"{compute.strength(c['pearson'], c['n'], plural)}"
+                     + ("" if c["agree"] else f"; the two disagree: a few {plural} pull r")
                      + (f"; BUILT IN, not a finding: {c['built_in']}" if c["built_in"] else ""))
     if refusals and len(refusals) == len(groups):
         raise refusals[0]                # as for one group: nearest() may answer on the nearest published
     if not done:
-        raise Refusal(f"no group of {by} has both figures for enough {ACROSS_PLURAL}")
-    lines.append(describes(release.table(x_table), release.table(y_table or x_table)))
+        raise Refusal(f"no group of {by} has both figures for enough {plural}")
+    lines.append(describes(release.table(x_table), release.table(y_table or x_table)) if across == ACROSS
+                 else f"this describes {'these ' if across == OVER_TIME else ''}{plural}, not causes")
     return _result("relate", args, lines)
 
 
@@ -1199,7 +1259,8 @@ def _variants(release, analysis, args):
     s = first.settings({k: v for k, v in wheres[0].items() if not isinstance(v, list)})
     spans_periods = any(isinstance(w.get("period"), list) or isinstance(w.get("year"), list)
                         or ({"period", "year"} & set(w) and isinstance(given, list)) for w in wheres)
-    if analysis not in ("series", "change", "average", "trend") and not spans_periods:   # these span periods
+    over_time = analysis in ("series", "change", "average", "trend") or args.get("across") == OVER_TIME
+    if not over_time and not spans_periods:   # these span periods
         other = _other_period(first, s.period)
         if other:
             yield f"in {other}", {**args, **{k: _set(args.get(k), period=other) for k in keys}}

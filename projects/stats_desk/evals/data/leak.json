@@ -1,0 +1,11 @@
+{
+  "about": "Per dataset: names that answer its eval or span questions, which must never appear in what an agent is told outside the data (instructions, tool descriptions, examples, the groups' meanings and defaults): an example that answers a test question steers it. Checked by tests/test_check.py, for each dataset alone and for all together, with every eval question and span task. Matched as whole words, plurals too.",
+  "plfs": {
+    "from": "the eval's questions and answer keys (golden.json): the states and groups they ask about or answer with",
+    "terms": ["delhi", "haryana", "bihar", "nagaland", "kerala", "andaman", "chandigarh", "graduate", "muslim"]
+  },
+  "cpi": {
+    "from": "CPI's span cases' answers, read off the release on 2026-11-30: A11 and I2, the food items with the highest inflation in October 2026; A13, the states with the highest and lowest inflation that month; A15, the states highest and lowest in December 2025 (2012 base)",
+    "terms": ["onion", "garlic", "ginger", "lemon", "puducherry", "tamil nadu", "telangana", "mizoram", "lakshadweep", "goa", "karnataka", "manipur", "assam"]
+  }
+}

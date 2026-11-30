@@ -44,12 +44,14 @@ from ..analysis.periods import ANNUAL, FREQUENCIES
 from ..analysis.periods import NAMES as FREQUENCY_NAMES
 from ..core import events, llm, meter, trace
 from ..core.tools import Registry, Tool, ToolError
-from ..datasets import CATALOG, DATASET, WORDS, Words
+from ..datasets import CATALOG, WORDS, Words, words_for
 from . import plan
 from .agent import FORM, Agent, Stopped, answer
 from .analyst import BUDGET as ANALYST_BUDGET
-from .analyst import INDICATORS, JOIN_NOTE, SAYS_JOIN, Finding, check_numbers, run_analyst, tables_for, ways_to_say
+from .analyst import (INDICATORS, JOIN_NOTE, SAYS_JOIN, Finding, check_numbers, named_indicators, run_analyst,
+                      tables_for, ways_to_say)
 from .checks import check, outliers_in
+from .choosing import datasets_for, indicators_for
 from .grouping import groups_in
 from .record import Record, now
 
@@ -61,7 +63,9 @@ UNPUBLISHED = re.compile(r"\b(?:not|never) (?:been )?published\b|\bunpublished\b
                          r"|\b(?:doesn't|does not|don't|do not|didn't|did not) publish\b|\bno published\b")
 # not "published only for <another age group or measure>": that says it IS published, for that
 # (eval: taken as evidence, it let "MoSPI doesn't publish unemployment by education" through)
-PUBLISHED_REFUSAL = re.compile(rf"not published|nothing published|has no (?:field|period|{DATASET.across_plural})|no \w+ '")
+# relate's "X has no states" (or items, months...): the points' names the descriptions give
+_POINTS = "|".join(sorted({re.escape(d["plural"]) for d in CATALOG.dimensions.values() if d.get("plural")}))
+PUBLISHED_REFUSAL = re.compile(rf"not published|nothing published|has no (?:field|period|{_POINTS})|no \w+ '")
 DEFINITION_WORDS = ("by definition", "built in", "computed from", "mechanical", "by construction", "follows from")
 # periods not published, as series, trend and average list them ("not published, left out: ...")
 PERIOD = "|".join(f.shape for f in FREQUENCIES)
@@ -102,6 +106,7 @@ class Rewrite(ToolError):
     """A problem with a brief that its own words can fix, without the findings: fixed by a small
     repair call before it would ever go back to the lead."""
 
+LEAD_REPLY = 1500          # tokens a lead call may write, reasoning included (tests/test_check.py budgets it)
 MAX_ANALYSTS = 4
 FIRST_ROUND = 3            # tasks in the first ask_analysts call: a live run spent all 4 at
                            # once, three failed, and nothing was left to give them out again
@@ -109,7 +114,7 @@ QUESTION_BUDGET = 60_000
 TASK_RESERVE = ANALYST_BUDGET   # an analyst's budget; code's checks spend no tokens
 BRIEF_RESERVE = 6_000
 
-ACROSS, ACROSS_PLURAL = DATASET.across, DATASET.across_plural
+ACROSS, ACROSS_PLURAL = CATALOG.across, CATALOG.across_plural
 
 
 def lead_persona(w: Words) -> str:
@@ -124,10 +129,10 @@ You direct; you never run analyses yourself. Every reply is a tool call: profile
    Analysts can:
    - look up figures; rank the groups of a field; take the gap between groups and whether it widened or narrowed since a year (or a month) earlier
    - over time: the change since the previous year or month; the months described (peaks, dips, streaks); an average over a stretch of months; whether it is rising, falling or has no clear trend
-   - across {w.across_plural}: whether two figures go together; and find which split shows the biggest differences
+   - whether two figures go together: across {w.across_plural}, across the groups of any field with 10 or more, or over time; and find which split shows the biggest differences
    - do each of these for any groups a task names: every group of a field (e.g. {w.examples['every_group']}), a few of one field (e.g. {w.examples['few_groups']}), or groups that differ in more than one way (e.g. {w.examples['differ_groups']}), always with the total
    They cannot: average across groups, {w.cannot}, test statistical significance, or give a combination {w.publisher} doesn't publish.
-4. Each finding comes back with the analyst's claim, its figures, the same figures rerun by code {w.rerun}, and warnings from code. Judge it yourself: does it hold there too; are the groups compared alike in all but one way; could an overall figure hide the opposite pattern within its groups; does it rest on a small {w.across} set apart as an outlier; is it true by definition; is it a link you would expect anyway, because the {w.across_plural} share something that moves both? A link you would expect anyway is not a finding: don't present it as one. Then go on with your plan: give the later tasks as the findings now make them look, drop the ones they make unnecessary, and add one only if something that matters for the answer is still open. A task that came back empty can be given again. Stop when more tasks are unlikely to change the answer; if the figures can't settle the question, say so. At most {MAX_ANALYSTS} tasks in all.
+4. Each finding comes back with the analyst's claim, its figures, the same figures rerun by code {w.rerun}, and warnings from code. Judge it yourself: does it hold there too; are the groups compared alike in all but one way; could an overall figure hide the opposite pattern within its groups; does it rest on a small {w.across} set apart as an outlier; is it true by definition; is it a link you would expect anyway, because the {w.across_plural} (or groups, or months) share something that moves both? A link you would expect anyway is not a finding: don't present it as one. Then go on with your plan: give the later tasks as the findings now make them look, drop the ones they make unnecessary, and add one only if something that matters for the answer is still open. A task that came back empty can be given again. Stop when more tasks are unlikely to change the answer; if the figures can't settle the question, say so. At most {MAX_ANALYSTS} tasks in all.
 5. Hand in the brief with {FORM}:
 - answer: the direct answer in 2-5 sentences. Quote numbers exactly as the findings show them, each with its unit ({w.unit} or points), {w.quoted_with}, and keep levels apart from changes. If what was asked is not published, say so, and give the nearest figures that are.
 - findings: ids of the findings it rests on (f1, f2, ...)
@@ -257,32 +262,43 @@ def _table_of(profile_name):
     return "_".join(profile_name.split("_")[:2]).lower()
 
 
-def published(tables_text) -> str:
+def published(tables_text, keep=None) -> str:
     """What the tables with limits publish together, in one line; tables split alike say it once
     (the three annual tables). A table without limits isn't named: said of the monthly tables
     ("age, gender, sector, each with every other"), it made them look the fullest, and the lead
-    read every profile for a question about young urban women (span tests: 2 of 2)."""
+    read every profile for a question about young urban women (span tests: 2 of 2). `keep`: the
+    tables to say it of (all when None)."""
     said = {}
-    for table, (*_, together) in ((t, parts) for t, parts in _table_lines(tables_text).items() if len(parts) > 4):
+    for table, (*_, together) in ((t, parts) for t, parts in _table_lines(tables_text).items()
+                                  if len(parts) > 4 and (keep is None or t in keep)):
         said.setdefault(together.removeprefix("published together: "), []).append(table)
     return "published together: " + " | ".join(f"{', '.join(ts)}: {text}" for text, ts in said.items()) if said else ""
 
 
-def profile_list(tables_text):
+def profile_list(tables_text, words: Words | None = None):
     """The profiles, each with the table it comes from, its periods and fields, from the
     `tables` result, and what the tables publish together, said once for tables split alike:
     what the lead needs to choose which to read, and no more. Each table's line used to carry its
     own (683 tokens on every lead call, the three annual tables saying the same). Moved to the
     profile replies instead, the lead couldn't tell which table holds the question's groups
-    together and read all six profiles (span tests: 2 of 2, 3 annual ones with it in the list)."""
+    together and read all six profiles (span tests: 2 of 2, 3 annual ones with it in the list).
+    `words`: the datasets the question needs (choosing.py): only their profiles, what their
+    tables publish together and what their groups mean (all when None)."""
     tables = _table_lines(tables_text)
     names = next(line for line in tables_text.split("\n") if line.startswith("profiles: "))
+    held = {i for d in words.datasets for i in d.indicators} if words else None
+    keep = None if held is None else {t for t in tables if t.split("_")[0] in held}
     out = ["Profiles you can read:"]
     for name in names.removeprefix("profiles: ").split(", "):
+        if keep is not None and _table_of(name) not in keep:
+            continue
         title, periods, measure, fields, *_ = tables.get(_table_of(name), ["", "", "", ""])
         out.append(f"- {name}: from table {_table_of(name)} -- {title}; {periods}; {measure}; {fields}")
-    out += [line for line in [published(tables_text)] if line]
-    out += [line for line in tables_text.split("\n") if line.startswith("what the groups mean: ")]
+    out += [line for line in [published(tables_text, keep)] if line]
+    if words:
+        out.append(f"what the groups mean: {words.groups_mean}")
+    else:
+        out += [line for line in tables_text.split("\n") if line.startswith("what the groups mean: ")]
     return "\n".join(out)
 
 
@@ -345,11 +361,12 @@ def names_in(task, values) -> list[tuple[str, str]]:
     return [fv for fv, _ in sorted(first.items(), key=lambda x: x[1])]
 
 
-def tables_of_task(fields, task) -> list[str]:
+def tables_of_task(fields, task, ticked=None) -> list[str]:
     """The tables a task can mean: its indicator's (all if it names none), of one frequency when
     the task's own words say which, the finest its tables have that the words name (a year
-    alone: annual; a month: monthly)."""
-    wanted = {i for i, pattern in INDICATORS.items() if re.search(pattern, task, re.I)} or set(INDICATORS)
+    alone: annual; a month: monthly). `ticked`: the indicators the task asks for as one small call
+    read them (choosing.py), added to what its words name."""
+    wanted = (named_indicators(task) | set(ticked or ())) or set(INDICATORS)
     tables = [t for t in fields if t.split("_")[0] in wanted]
     have = {t.rsplit("_", 1)[-1] for t in tables}
     kind = next((f.name for f in FREQUENCIES if f.name in have and re.search(f.words, task, re.I)), None)
@@ -361,14 +378,14 @@ def _named(group: dict) -> str:
     return ", ".join(f"{v} ({f})" for f, v in group.items())
 
 
-async def unpublished_group(analyses, tables_text, task, group: dict):
+async def unpublished_group(analyses, tables_text, task, group: dict, ticked=None):
     """The server's refusal of one group of a task (e.g. {religion, gender, state}) as not
     published together in any table the task can mean, else None. Code's calls, no tokens; the
     probes are not kept as results. A group published only on another age group or measure is
     published: that is `unpublished_settings`'s to say."""
     fields, _ = catalogue(tables_text)
     refusals = []
-    for table in tables_of_task(fields, task):
+    for table in tables_of_task(fields, task, ticked):
         if any(k not in fields[table] for k in group):
             continue
         try:
@@ -387,7 +404,7 @@ async def unpublished_group(analyses, tables_text, task, group: dict):
     return f"{_named(group)} as one group: {refusals[0]}"
 
 
-async def unpublished_settings(analyses, tables_text, task):
+async def unpublished_settings(analyses, tables_text, task, ticked=None):
     """A setting's value (a measure, an age group) a task names that its groups aren't published on: the server's own
     note, else None. Code's calls, no tokens: each group of the task, on the settings it names, in
     every table of the task's indicator that has the group's field; it counts only if no table
@@ -402,7 +419,7 @@ async def unpublished_settings(analyses, tables_text, task):
     named = {}
     for f, v in settings:
         named.setdefault(f, []).append(v)
-    tables = tables_of_task(fields, task)
+    tables = tables_of_task(fields, task, ticked)
     for field, group in [*groups.items(), (None, None)]:
         for chosen in itertools.product(*named.values()):
             where = {**dict(zip(named, chosen)), **({field: group} if field else {})}
@@ -462,7 +479,7 @@ def follow_up_context(record: Record) -> str:
             lines.append("Its findings: cite them as e1, e2... in your brief, like your own; ask analysts "
                          "only for what they don't cover.")
         elif record.earlier:
-            lines.append(f"{DATASET.publisher} re-released the figures since ({record.earlier_release}; now {record.release}): "
+            lines.append(f"{WORDS.publisher} re-released the figures since ({record.earlier_release}; now {record.release}): "
                          "the earlier findings can't be cited or mixed with today's. Ask analysts for any "
                          "figure you need.")
         for eid, f in record.earlier.items():
@@ -497,6 +514,7 @@ class Investigation:
         self.tables = ""
         self.probed_unpublished = ""      # the server's refusal of the question's groups taken together
         self.question_note = ""           # the question's groups that aren't published (read_question)
+        self.words = None                 # the datasets the question needs (choose_datasets); None: all
         self.unfinished: dict = {}        # a resumed question's tasks that never finished
 
     @property
@@ -545,7 +563,8 @@ class Investigation:
                    else f"in your first call, keeping room to follow up on what they find; {MAX_ANALYSTS} in all"
                    if first else f"{MAX_ANALYSTS} in all per question")
             raise ToolError(f"Send at most {most} task{'s' if most > 1 else ''} now ({why}).")
-        await self.check_tasks(tasks)
+        ticked = await asyncio.gather(*(self.task_indicators(task) for task in tasks))
+        await self.check_tasks(tasks, ticked)
         # Parallel by code, not by the model's choice: on live runs 1 and 2 the lead was told to
         # ask for independent tasks in one turn and made one call per turn both times.
         # numbered after every task ever given, resumed runs' unfinished ones included
@@ -556,15 +575,23 @@ class Investigation:
         later = [str(x) for x in later]
         self.record.plan.append({"approach": approach, "tasks": dict(zip(fids, tasks)), "later": later})
         events.emit("plan", approach=approach, tasks=dict(zip(fids, tasks)), later=later)
-        found = await asyncio.gather(*(self._task(fid, task) for fid, task in zip(fids, tasks)))
+        found = await asyncio.gather(*(self._task(fid, task, t) for fid, task, t in zip(fids, tasks, ticked)))
         return "\n\n".join(found) + plan.later_text(later)
 
-    async def check_tasks(self, tasks: list):
+    async def task_indicators(self, task) -> set | None:
+        """The indicators a task asks for, whatever words it uses: one small call (choosing.py),
+        boxes for the question's datasets' indicators. The task check and the analyst's tables
+        list go by these and the task's words; None: by the words alone."""
+        held = self.words.datasets if self.words else words_for(_table_lines(self.tables)).datasets
+        return await indicators_for(task, held)
+
+    async def check_tasks(self, tasks: list, ticked: list = ()):
         """Refuse the tasks, none given out, when one names a setting's value (a measure, an age group) its groups aren't
         published on (`unpublished_settings`), or a group whose names aren't published together
-        (`unpublished_groups`)."""
-        settings = [await unpublished_settings(self.analyses, self.tables, task) for task in tasks]
-        groups = await asyncio.gather(*(self.unpublished_groups(task) for task in tasks))
+        (`unpublished_groups`). `ticked`: each task's indicators (`task_indicators`)."""
+        ticked = list(ticked) or [None] * len(tasks)
+        settings = [await unpublished_settings(self.analyses, self.tables, task, t) for task, t in zip(tasks, ticked)]
+        groups = await asyncio.gather(*(self.unpublished_groups(task, t) for task, t in zip(tasks, ticked)))
         problems = [f"task {n}: {p}" for n, (s, g) in enumerate(zip(settings, groups), 1) for p in [s, *g] if p]
         if not problems:
             return
@@ -580,6 +607,16 @@ class Investigation:
                          "that the combination itself isn't published")
         raise ToolError("No task was given out: " + "; ".join(problems) + ". Give the tasks again "
                         + "; and ".join(fixes) + ".")
+
+    async def choose_datasets(self):
+        """Before the lead's first call: which of the release's datasets the question needs, ticked
+        by one small call (choosing.py); the lead is then told of those only (its instructions, its
+        profile list, what their tables publish together and their groups mean). A release of one
+        dataset needs no call. Every dataset otherwise adds ~400-600 tokens to every lead call."""
+        held = words_for(_table_lines(self.tables)).datasets
+        self.words = Words(await datasets_for(self.question or "", held))
+        if len(self.words.datasets) < len(held):
+            events.emit("code_call", tool=f"datasets: {', '.join(d.name for d in self.words.datasets)}")
 
     async def read_question(self):
         """Before the lead's first call: the question's groups whose names aren't published
@@ -613,7 +650,7 @@ class Investigation:
         if lines:
             self.question_note = "\n".join(["The question's groups, as code checked them with the server:", *lines])
 
-    async def unpublished_groups(self, task) -> list[str]:
+    async def unpublished_groups(self, task, ticked=None) -> list[str]:
         """The server's refusal of each group a task asks figures for whose names aren't published
         together. Code finds the names (`names_in`); how the task puts them together is read by one
         small call (grouping.py), made only when the names come from two fields or more. Span
@@ -628,15 +665,16 @@ class Investigation:
         out = []
         for group in found:
             if len(group) > 1:
-                refused = await unpublished_group(self.analyses, self.tables, task, group)
+                refused = await unpublished_group(self.analyses, self.tables, task, group, ticked)
                 if refused:
                     out.append(refused)
         return out
 
-    async def _task(self, fid, task):
+    async def _task(self, fid, task, ticked=None):
         """One analyst on one task, then code's checks on its finding."""
         events.emit("task", finding=fid, task=task)
-        found = await run_analyst(self.analyses, fid, task, tables_for(self.tables, task),
+        found = await run_analyst(self.analyses, fid, task,
+                                  tables_for(self.tables, task, self.words.datasets if self.words else None, ticked),
                                   transcript=self.transcripts.setdefault(f"analyst {fid}", []))
         if isinstance(found, Stopped):
             self.findings[fid] = found
@@ -777,13 +815,13 @@ class Investigation:
                           for m in SKIPPED_ONE.findall(m)})
         if skipped and not any(m in said or month_name(m) in said for m in skipped):
             raise Rewrite(f"The {periods.of(skipped[0]).name} figures skip {', '.join(month_name(m).title() for m in skipped)}: "
-                          f"{DATASET.publisher} didn't publish it. Say so in the answer.")
+                          f"{WORDS.publisher} didn't publish it. Say so in the answer.")
         # figures from both sides of a change of base (CPI's 2024 base holds the 2012 base's
         # figures, rescaled, before 2025): the answer says so, as the finding's claim must
         joins = sorted({y for i in rests_on for y in JOIN_NOTE.findall(self.analyses.results.get(i, ""))})
         if joins and not SAYS_JOIN.search(form.answer):
             raise Rewrite(f"The figures the answer rests on sit on both sides of {', '.join(joins)}, where "
-                          f"{DATASET.publisher} changed the list of items and weights: say so in the answer, "
+                          f"{WORDS.publisher} changed the list of items and weights: say so in the answer, "
                           "and that part of the difference can come from that change, not from prices.")
         return form
 
@@ -826,8 +864,9 @@ class Investigation:
     def lead(self) -> Agent:
         """The lead as this investigation runs it (the span tests run its steps one at a time)."""
         ask = Tool(self.ask_analysts, name="ask_analysts", args=plan.Plan)
-        return Agent("lead", PERSONA, tools=Registry([self.analyses.tool("profile"), ask]),
-                     model=config.LEAD_MODEL, max_tokens=1500, max_tool_calls=12,
+        persona = lead_persona(self.words) if self.words else PERSONA
+        return Agent("lead", persona, tools=Registry([self.analyses.tool("profile"), ask]),
+                     model=config.LEAD_MODEL, max_tokens=LEAD_REPLY, max_tool_calls=12,
                      budget=QUESTION_BUDGET, answer_on_stop=False, form_build=self._build_brief,
                      tool_timeout=900, shorten=("profile",), keep_recent=1, choose=self._next_step,
                      when_stuck=("Act on it with a tool call. With no findings yet, give tasks with ask_analysts, "
@@ -847,7 +886,8 @@ class Investigation:
         """What the lead is shown before the question: the profiles by name and table, for a
         follow-up what code writes of the earlier question, and for a resumed question what it
         had found before it stopped -- all from the record."""
-        parts = [profile_list(self.tables), self.question_note, follow_up_context(self.record), self.resume_context()]
+        parts = [profile_list(self.tables, self.words), self.question_note, follow_up_context(self.record),
+                 self.resume_context()]
         return "\n\n".join(p for p in parts if p)
 
     def resume_context(self) -> str:
@@ -887,7 +927,8 @@ class Investigation:
         try:
             with meter.metered() as usage:
                 self.usage = usage
-                await self.read_question()            # inside the meter: its call is the question's
+                await self.choose_datasets()          # inside the meter: these calls are the question's
+                await self.read_question()
                 result = await answer(self.lead(), self.question, BriefForm, context=self.context(),
                                       transcript=self.transcripts.setdefault("lead", []))
         finally:                    # also when stopped halfway: the record keeps what was spent

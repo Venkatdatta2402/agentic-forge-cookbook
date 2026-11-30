@@ -110,8 +110,8 @@ async def test_a_question_streams_its_steps_and_saves_its_whole_record(release_p
         updates = [d for e, d in got if e == "step"]
         thoughts = [d for d in updates if d["kind"] == "thought"]
         # the lead's 3, the grouping calls on the question and the task (both name a gender and a
-        # sector), the analyst's 2
-        assert len(thoughts) == len([d for d in updates if d["kind"] == "thinking"]) == 7
+        # sector), the task's indicator boxes, the analyst's 2
+        assert len(thoughts) == len([d for d in updates if d["kind"] == "thinking"]) == 8
         assert {d["who"] for d in thoughts} == {"lead", "f1"}
         assert any(d["kind"] == "call" and d["who"] == "code" and d["tool"] == "recheck" for d in updates)
         found = next(d for d in updates if d["kind"] == "finding")
@@ -126,7 +126,7 @@ async def test_a_question_streams_its_steps_and_saves_its_whole_record(release_p
     record = Record.from_doc(store.docs[brief_id])
     assert set(record.transcripts) == {"lead", "analyst f1"} and record.tasks == {"f1": GAP}
     assert record.plan[0]["approach"] and record.plan[0]["tasks"] == {"f1": GAP}           # the plan, kept
-    assert any(i.startswith("gap-") for i in record.results) and record.usage["calls"] == 7       # the two grouping calls too
+    assert any(i.startswith("gap-") for i in record.results) and record.usage["calls"] == 8       # the grouping and indicator calls too
     assert KEY not in json.dumps(store.docs)                     # the key is never kept
     assert app.state.desk.active == 0 and store.leases == {}     # its slot and its key are free again
 
@@ -450,6 +450,24 @@ async def test_pages_that_spend_no_tokens(release_path):
         page = await c.get("/")
         assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
         assert "<title>Stats Desk</title>" in page.text and 'fetch("/free")' in page.text
+        assert "{{" not in page.text                            # every mark filled from the descriptions
+
+
+def test_the_page_says_what_the_releases_datasets_are():
+    """PLFS alone reads as the page always did; with CPI both are named, and both ask."""
+    from stats_desk.api.app import page_words
+    from stats_desk.datasets import DATASETS
+    one = page_words([DATASETS["plfs"]])
+    assert one["about"] == ("Questions about India's labour statistics (MoSPI PLFS), answered by agents "
+                            "from published figures, every number checked.")
+    assert one["tagline"] == "India's labour statistics, answered by agents"
+    assert one["heading"] == "Ask about jobs and work in India." and one["surveys"] == "Periodic Labour Force Survey"
+    assert one["first_question"] == "Is unemployment rising in 2026?" and one["questions"].count("<button") == 3
+    both = page_words([DATASETS["plfs"], DATASETS["cpi"]])
+    assert both["tagline"] == "India's labour statistics and consumer prices, answered by agents"
+    assert "(MoSPI PLFS and CPI)" in both["about"] and both["publisher"] == "MoSPI"
+    assert both["surveys"] == "Periodic Labour Force Survey · Consumer Price Index"
+    assert both["questions"].count("<button") == 5 and "inflation" in both["questions"]
 
 
 async def test_one_shared_analysis_server_over_http(release_path):

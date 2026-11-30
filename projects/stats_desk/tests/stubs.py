@@ -29,8 +29,21 @@ def say(text):
     return Reply(text, [], "stop", 300, 40)
 
 
+def _tool(request):
+    tools = request.get("tools") or []
+    return tools[0]["function"]["name"] if len(tools) == 1 else None
+
+
+def _called(step):
+    return step.tool_calls[0].name if not callable(step) and step.tool_calls else None
+
+
 class Scripted:
-    """Replies in order. A step may be a function of the request, to answer from what it saw."""
+    """Replies in order. A step may be a function of the request, to answer from what it saw.
+
+    A task's indicator boxes (agents/choosing.py, one call per task) are answered unticked unless
+    the next step is that call: unticked, the task's words choose, as before the call existed, so
+    a test about something else needn't script one per task. `self.requests` keeps them too."""
 
     def __init__(self, *steps):
         self.steps = list(steps)
@@ -38,6 +51,9 @@ class Scripted:
 
     async def create(self, **request):
         self.requests.append(request)
+        if _tool(request) == "indicators" and not (self.steps and _called(self.steps[0]) == "indicators"):
+            boxes = request["tools"][0]["function"]["parameters"]["required"]
+            return call("indicators", **dict.fromkeys(boxes, False)), {}
         if not self.steps:
             raise AssertionError("the model was called more times than the script allows")
         step = self.steps.pop(0)

@@ -22,14 +22,17 @@ from stats_desk.core.tools import ToolError
 
 
 class Routed:
-    """Replies from one script per agent: 'lead', 'analyst <task>', and 'task check' (the task
-    check's grouping call; without a script it finds no groups, so every task goes through)."""
+    """Replies from one script per agent: 'lead', 'analyst <task>', 'task check' (the task
+    check's grouping call; without a script it finds no groups, so every task goes through) and
+    'task indicators' (a task's indicator boxes; without a script none is ticked, so the task's
+    words choose its tables)."""
 
     def __init__(self, scripts):
         self.scripts = scripts
         self.asked = []
 
     async def create(self, **request):
+        from stats_desk.agents.choosing import TASK_INSTRUCTIONS
         from stats_desk.agents.grouping import INSTRUCTIONS
         messages = request["messages"]
         system, users = messages[0]["content"], [m["content"] for m in messages if m["role"] == "user"]
@@ -37,6 +40,11 @@ class Routed:
             self.asked.append(("task check", request))
             script = self.scripts.get("task check")
             return (script.pop(0) if script else call("groups", groups=[])), {}
+        if system == TASK_INSTRUCTIONS:
+            self.asked.append(("task indicators", request))
+            script = self.scripts.get("task indicators")
+            boxes = request["tools"][0]["function"]["parameters"]["required"]
+            return (script.pop(0) if script else call("indicators", **dict.fromkeys(boxes, False))), {}
         if system.startswith("You are the lead"):
             key = "lead"
         else:

@@ -1,0 +1,25 @@
+{
+  "about": "Tasks for the indicator tick-box call (agents/choosing.py indicators_for). `needs`: groups of indicators; each group must have one of its indicators shown to the analyst. Saved tasks: what the analyst called and got an answer from on a saved run (evals/runs). New tasks: hand-labelled, an indicator said in words off its list.",
+  "cases": [
+    {"id": "S1", "from": "saved", "task": "Which food items had the highest inflation in October 2026?", "needs": [["inflation"]]},
+    {"id": "S2", "from": "saved", "task": "Which states had the highest consumer price inflation in October 2026, and is it higher in their towns or their villages?", "needs": [["inflation"]]},
+    {"id": "S3", "from": "saved", "task": "Month by month in 2026, how did the unemployment rate and consumer price inflation in urban areas compare?", "needs": [["inflation"], ["ur"]]},
+    {"id": "S4", "from": "saved", "task": "For each state, give the unemployment rate in 2025 together with its consumer price inflation in December 2025.", "needs": [["inflation"], ["inflation2012"], ["ur"]]},
+    {"id": "S5", "from": "saved", "task": "Find the correlation across states between LFPR and WPR for 2025 annual data.", "needs": [["lfpr"], ["wpr"]]},
+    {"id": "S6", "from": "saved", "task": "List the top three states by LFPR and give their WPR values; likewise list the bottom three states by LFPR and give their WPR values.", "needs": [["lfpr"], ["wpr"]]},
+    {"id": "S7", "from": "saved", "task": "Find the same UR and LFPR for age 15-29, gender male, sector urban for 2025 and change since 2024.", "needs": [["lfpr"], ["ur"]]},
+    {"id": "S8", "from": "saved", "task": "Find the trend for the youth age group (15-29 years) over the same monthly series and report its slope and change.", "needs": [["lfpr"]], "note": "a follow-up that names no indicator: its own words can't say which"},
+    {"id": "S9", "from": "saved", "task": "Check the UR_annual_2025 table metadata to see if a combination of gender, religion, and state is published for 2025.", "needs": [["ur"]], "note": "the words lists miss UR inside a table name"},
+    {"id": "S10", "from": "saved", "task": "Compare unemployment among Muslim women and Hindu women in 2025, against all women.", "needs": [["ur"]]},
+    {"id": "S11", "from": "saved", "task": "How does women's labour force participation in Jammu and Kashmir compare with Tamil Nadu and Orissa in 2025?", "needs": [["lfpr"]]},
+    {"id": "S12", "from": "saved", "task": "Find the overall All India unemployment rate (CWS) monthly series from 2025-04 to 2026-09 and report the linear trend (slope) and overall change.", "needs": [["ur"]]},
+    {"id": "N1", "from": "new", "task": "Compare unemployment by state in 2025 with the share of people who have jobs.", "needs": [["ur"], ["wpr"]]},
+    {"id": "N2", "from": "new", "task": "In which states do the most young people neither work nor look for work, in 2025?", "needs": [["lfpr"]]},
+    {"id": "N3", "from": "new", "task": "How did the share of graduates with a job change between 2023 and 2025?", "needs": [["wpr"]]},
+    {"id": "N4", "from": "new", "task": "Compare unemployment with food prices across states in 2025.", "needs": [["ur"], ["inflation", "priceindex"]]},
+    {"id": "N5", "from": "new", "task": "Did the jobless rate move with price inflation in 2026?", "needs": [["ur"], ["inflation"]]},
+    {"id": "N6", "from": "new", "task": "Are rural households seeing prices climb faster than urban ones in 2026?", "needs": [["inflation", "priceindex"]]},
+    {"id": "N7", "from": "new", "task": "How much more did vegetables cost in March 2023 than a year before?", "needs": [["inflation2012", "priceindex2012"]]},
+    {"id": "N8", "from": "new", "task": "Which states have the fewest women in paid work or seeking it, and how high are prices there?", "needs": [["lfpr"], ["inflation", "priceindex"]]}
+  ]
+}

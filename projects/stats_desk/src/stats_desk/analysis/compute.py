@@ -170,16 +170,28 @@ def against_history(values: dict) -> str | None:
     return f"the {'highest' if up else 'lowest'} of the series"
 
 
-def strength(r, n):
-    """How strong a correlation over n states is, in words. Below 2 / sqrt(n) (0.33 for 36
-    states) a correlation this size often appears by chance, so it is no clear link at all: a
-    span test had an analyst call r = -0.19 "associated"."""
+PERIOD = "period"           # relate over time: each period one point
+MIN_POINTS = 10             # a correlation needs this many points with both figures (stats.correlate)
+
+
+def points(field, t) -> str:
+    """What relate's points are called: a field's plural (states, items), or the table's
+    periods (months); a field the description gives no plural "<field> groups"."""
+    if field == PERIOD:
+        return f"{t.freq.unit}s"
+    return CATALOG.dimensions.get(field, {}).get("plural", f"{field} groups")
+
+
+def strength(r, n, plural=ACROSS_PLURAL):
+    """How strong a correlation over n points (states, items, months) is, in words. Below
+    2 / sqrt(n) (0.33 for 36 states) a correlation this size often appears by chance, so it is no
+    clear link at all: a span test had an analyst call r = -0.19 "associated"."""
     if abs(r) < 2 / n ** 0.5:
-        return (f"no clear link: a correlation this small (under {2 / n ** 0.5:.2f} for {n} {ACROSS_PLURAL}) "
+        return (f"no clear link: a correlation this small (under {2 / n ** 0.5:.2f} for {n} {plural}) "
                 "often appears by chance")
     way = "the same way" if r > 0 else "opposite ways"
     size = "weak" if abs(r) < 0.5 else "moderate" if abs(r) < 0.7 else "strong"
-    return f"a {size} link: across {ACROSS_PLURAL} the two tend to go {way}"
+    return f"a {size} link: across {plural} the two tend to go {way}"
 
 
 def line_up(columns: list[dict], within=None) -> tuple[list, list[list]]:
@@ -192,12 +204,20 @@ def line_up(columns: list[dict], within=None) -> tuple[list, list[list]]:
     return shared, [[k for k in every if k not in c] for c in columns]
 
 
-def relate(tx, sx, ty, sy) -> dict:
-    """The across-state correlation of two figures (stats.correlate) over the states both have,
-    lined up as join lines them up, with each side's values, the states only one side has, and
-    why it's true by definition when it is."""
-    x, y = tx.groups(sx, ACROSS), ty.groups(sy, ACROSS)
-    shared, (only_y, only_x) = line_up([x, y])
+def relate(tx, sx, ty, sy, across=ACROSS) -> dict:
+    """The correlation of two figures (stats.correlate) across the groups of one field (states by
+    default; any field) or over time (`across` "period": each period a point, the levels, as
+    across states), over the points both have, lined up as join lines them up, with each side's
+    values, the points only one side has (over time: inside the stretch both cover), and why
+    it's true by definition when it is."""
+    if across == PERIOD:
+        x = {r["period"]: r["value"] for r in tx.rows(sx, all_periods=True)}
+        y = {r["period"]: r["value"] for r in ty.rows(sy, all_periods=True)}
+        lo, hi = max(min(x), min(y)), min(max(x), max(y))
+        shared, (only_y, only_x) = line_up([x, y], within=lambda p: lo <= p <= hi)
+    else:
+        x, y = tx.groups(sx, across), ty.groups(sy, across)
+        shared, (only_y, only_x) = line_up([x, y])
     return {**correlate({k: x[k] for k in shared}, {k: y[k] for k in shared}), "x": x, "y": y,
             "only_x": only_x, "only_y": only_y, "built_in": built_in(tx, sx, ty, sy)}
 

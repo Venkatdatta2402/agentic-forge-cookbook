@@ -20,7 +20,7 @@ from ..analysis.analyses import NOTE
 from ..analysis.data import MEASURE_FIELDS, SHOWN, TOTAL, value_list
 from ..analysis.periods import NAMES as FREQUENCY_NAMES
 from ..core.tools import Registry, ToolError
-from ..datasets import CATALOG, DATASET, WORDS, Words, indicator_pattern
+from ..datasets import CATALOG, WORDS, Words, indicator_pattern
 from .agent import FORM, Agent, Stopped, answer
 
 TOOLS = ("value", "compare", "gap", "change", "series", "average", "trend", "relate", "join", "drill", "tables")
@@ -81,7 +81,8 @@ class Finding:
 
 
 # lines a reader of a finding doesn't need: every state's pair of values, every month's value
-DROPPED = ("values: ", f"{DATASET.across_plural} (x, y): ", f"this describes {DATASET.across_plural}")
+DROPPED = ("values: ", "this describes ")
+POINTS = re.compile(r"^[\w -]+ \(x, y\)[^:]*: ")      # relate's points' pairs: "states (x, y): ...", "items (x, y), ...: "
 KEEP = 3        # of a long list: the first and last 3
 
 
@@ -91,7 +92,7 @@ def compact(text):
     total, the top 3, the bottom 3 and the outliers."""
     out = []
     for line in text.split("\n")[1:]:
-        if line.startswith(DROPPED):
+        if line.startswith(DROPPED) or POINTS.match(line):
             continue
         head, sep, items = line.partition(": ")
         if sep:
@@ -113,14 +114,37 @@ TABLE_LINE = re.compile(rf"({indicator_pattern()})_({FREQUENCY_NAMES}): ")
 VALUES_LINE = re.compile(r"(\w+) values: (.*)$")
 
 
-def tables_for(tables_text, task):
+def named_indicators(task) -> set:
+    """The indicators a task names in their words lists (datasets/*.toml)."""
+    return {i for i, pattern in INDICATORS.items() if re.search(pattern, task, re.I)}
+
+
+def tables_for(tables_text, task, datasets=None, ticked=None):
     """The tables list an analyst gets with its task: only the tables of the indicators the task
     names (all of them if it names none), and no profiles (analysts never read them). The three
     annual tables share every value, so this cuts table lines, ~210 tokens a call. A field with
     many values (the states) is given as a count: the analyses match a name as the task writes it
     and list the closest on a miss (data.py), so the list was paid for on every call to spare a
-    refusal that rarely comes, and a dataset with hundreds of values couldn't be listed at all."""
-    wanted = {i for i, pattern in INDICATORS.items() if re.search(pattern, task, re.I)} or set(INDICATORS)
+    refusal that rarely comes, and a dataset with hundreds of values couldn't be listed at all.
+
+    `datasets`: those the question needs (choosing.py). Every table of one the task names no
+    indicator of is added: the words are lists, and a task naming one dataset's indicator in
+    them and another's in other words hid the second ("unemployment with food prices": no CPI
+    table). Every table of every ticked dataset instead cost +~390 tokens a call on a PLFS
+    question (measured 2026-11-30: median 670 -> 1,058); this costs nothing on one dataset's.
+
+    `ticked`: the indicators the task asks for, as one small call read them (choosing.py), whatever
+    words it uses; those and what the words name are shown. None (no call, or a reply not read):
+    the rule above."""
+    named = named_indicators(task)
+    if ticked:
+        wanted = named | set(ticked)
+    elif datasets is None:
+        wanted = named or set(INDICATORS)
+    else:
+        # what the task names, always (the lead may reach past the ticked datasets), and every
+        # indicator of a ticked dataset it names none of
+        wanted = named | {i for d in datasets if not named & set(d.indicators) for i in d.indicators}
     lines = tables_text.split("\n")[1:]
     # the fields of the tables kept: a CPI task isn't shown PLFS's ages and religions, nor the reverse
     fields = set()

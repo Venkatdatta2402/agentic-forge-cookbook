@@ -313,6 +313,111 @@ twice, identical.
   doesn't hold back another's update. Checked: 755 of 755 identical, fingerprints unchanged;
   `check` run live: both "nothing new" (as expected: November's figures come mid-December).
   Open for the user: commit data/raw/cpi (24 MB) so the daily job can update CPI.
+- **Step 6 done (2026-11-28): the last single-dataset uses.** `DATASET` (PLFS) is gone from
+  the agents, the analyses' wording, the analysis server and the web app: the publisher,
+  "states" and the examples come from the combined description (`WORDS`, `CATALOG`; the
+  examples stay the first dataset's, PLFS's, as `Words` already said: they show how to ask).
+  Left on PLFS's own: `DEFAULTS_RULE` and `MEANINGS`, the eval's leak test's inputs (step 7).
+  The web page is filled from the datasets the release holds (each description's `[web]`:
+  survey, topic, what to ask about, example questions; `api/app.page_words`): PLFS alone
+  reads as the page always did (tested), both read "India's labour statistics and consumer
+  prices", with CPI's two example questions beside PLFS's three. Fixed on the way: the header
+  said "MoSPI PLFS PLFS annual 2025 ..." (the release line names its dataset since step 2) and
+  kept CPI's "· data 1c1399" (only the last fingerprint was cut). relate on a table without
+  states names the tables that have them (it said "the annual and monthly tables", wrong once
+  CPI's monthly ones had states and PLFS's monthly ones none), or says no table has them (it
+  said "(the  tables)"). Checked: 755 of 755 identical. CPI has no `[examples]` of its own: a
+  CPI-only desk couldn't fill its tool descriptions; step 7's per-dataset check is to catch it.
+- **Step 7 done (2026-11-30): one check every dataset passes before any quota**
+  (`tests/test_check.py`, run for each description in datasets/; no tokens, no MoSPI): its
+  description has everything read from it; it loads beside the others; its source has build,
+  jobs and check; every instruction and tool description fills from it alone and with the
+  others; nothing an agent is told outside the data names an eval question, a span task, or an
+  answer (`evals/data/leak.json`: each dataset's own terms, whole words and plurals; checked for
+  each dataset alone and all together, replacing the PLFS-only leak test); a slice of it is
+  built and profiled in the tests; every profile, the slice's and the real release's, within
+  2,000 tokens (a lead call must fit Groq's 8,000 a request: measured instructions 1,041,
+  profile list 842, reply 1,500, so two profiles fit; CPI's largest 1,628); at least two
+  analyst span cases of its own. CPI's terms are its span cases' answers read off the release
+  (onion, garlic, ginger, lemon; Puducherry, Tamil Nadu, Telangana, Mizoram; Lakshadweep, Goa,
+  Karnataka, Manipur, Assam). What the check found and was fixed: CPI had no `[examples]` (a
+  CPI-only desk couldn't fill its tool descriptions; now in CPI's groups, Gujarat and Health,
+  none an answer), and `Words` asked one dataset for its one unit (CPI has % and an index).
+  The tables list's examples and a refusal's example now come from the tables' own dataset
+  (with PLFS, PLFS's as before); `DEFAULTS_RULE` and `MEANINGS`, PLFS's constants for the old
+  leak test, are gone. Checked by planting faults: an A13 answer in CPI's examples and a
+  missing example were both caught. 755 of 755 identical.
+- **The datasets a question needs, ticked (2026-11-30, the user's design).** Every dataset added
+  ~400-600 tokens to every lead call (measured: PLFS ~600, CPI ~400: profile lines, published
+  together, its words in the instructions); a lead call must fit 8,000 a request, so about three
+  or four more datasets would have broken it, and each costs ~3-6k tokens a question even when
+  not asked about. Now one small call before the lead (`agents/choosing.py`, gpt-oss-120b): the
+  question and a tick-box per dataset, each labelled with its own description line; the reply
+  is true or false per box, nothing written (the user's point). Ticked: a dataset the question
+  asks about, or whose figures could bear on the answer (a cause, effect or link to check:
+  several can be ticked). A reply that can't be read, or ticks none, gives every dataset; one
+  dataset needs no call. The lead is told of the ticked ones only: its instructions, its
+  profile list, what their tables publish together and their groups mean. Datasets, not
+  profiles, ticked: inside a dataset the lead plans from the whole list (annual or monthly,
+  which table has states, what's published together); ticking profiles would hand that to a
+  one-shot call that sees titles only. The task check keeps its word filter: a dataset its
+  words miss is let through, never refused. The check (`tests/test_check.py`) now budgets the
+  worst case instead of 2,000 a profile: every dataset ticked, the lead's tools, its two
+  largest profiles, its reply and the question within 8,000; real release: 7,114 (instructions
+  1,041, list 842, tools 366, profiles 3,065, reply 1,500, question 300). Live
+  (`evals/choosing.py`, the 11 span "pick" cases twice, gpt-oss-120b): 22 of 22 ticked exactly
+  the needed datasets (18 PLFS, 4 CPI), no extra ticks, every reply read, ~375 tokens a call.
+  Not yet tested: a question needing both, or a link (no pick case is one).
+  The analysts' tables (the user's choice, option c of three): the indicators the task's words
+  name, plus every table of a ticked dataset the task names no indicator of. The words alone
+  never hid a table an analyst used on saved runs (0 of 91 tasks, 62 distinct; only 2 used both
+  datasets), but a task naming one dataset's indicator in its words and another's in other words
+  hid the second ("unemployment with food prices": prices; "jobless rate with price
+  inflation": unemployment). Every table of every ticked dataset would have cost +~390 tokens
+  an analyst call on a PLFS question (median 670 -> 1,058); this costs nothing on one dataset's.
+  Left: two indicators of one dataset, one worded off its list ("unemployment ... the share of
+  people who have jobs": the worker ratio hidden). Closed the same day (the user's call): one
+  more tick-box call per task (`choosing.indicators_for`, gpt-oss-120b), a box per indicator of
+  the question's datasets, labelled "<dataset>: <indicator name>"; an indicator on another base
+  (`same_as`) has no box and comes with its own. Ticked from the task, not the question: the
+  lead may set a task on an indicator the question never pointed to, which ticks from the
+  question would have hidden. The analyst's tables and the task check's tables go by the ticks
+  plus the words; a reply not read, or none ticked, falls back to option c. One box in all needs
+  no call. Cost: one ~380-token call per task, run before the task check, the tasks' calls side
+  by side. Live (`evals/indicators.py`, data/indicators.json: 12 saved tasks with what their
+  analysts used, 8 new naming an indicator off its list; boxes for both datasets; twice): 38 of
+  40 showed what was needed, every reply read, 2.2 indicators shown a task against 5.7 by option
+  c. Option c missed N1 both times ("people who have jobs"), the ticks didn't. The ticks missed
+  S8 both times: a follow-up naming no indicator in any words ("the same monthly series"), where
+  the model guessed UR and option c showed everything. N3 ("graduates with a job"): nothing
+  ticked both times, so everything shown: safe, but WPR wasn't recognised from its name alone.
+  Two fixes (the user's yes): the instructions say a task that doesn't say which indicator, in
+  any words, ticks none (then every one is shown); each indicator's box carries a line of what
+  it measures (`means` in the description, official definitions, not the tasks' wording). Re-run
+  (`runs/indicators_2026-11-30.jsonl`; first run `_first`): 40 of 40 showed what was needed;
+  S8 ticked none both times; N3 still none both times (safe; why not WPR isn't in the reply);
+  2.5 indicators shown a task; ~494 tokens a call (the labels added ~115). Tests answer the boxes unticked unless they script them
+  (`stubs.Scripted`, `test_team.Routed`), so the words choose there as before.
+- **relate across any field, or over time (2026-11-29, the user's call).** relate's points were
+  the states alone (one `across` field, the same in every dataset, refused otherwise). Now
+  `across`: any field with 10 or more groups (a table's settings excepted), or "period" (each
+  period both tables have is a point; like periods only). States stay the default (a
+  dataset's `across = true`, now optional), so every earlier call reads the same. The user's
+  reasoning, agreed after I argued otherwise: over time, as across states, the levels are
+  correlated; a shared cause (prices rising together) is a real link, not an artefact, and
+  the same caveats hold (describes the points, not causes; a link expected anyway is no
+  finding). I had proposed correlating month-to-month changes instead (measured: of 63,190
+  pairs of CPI items over 22 months, 57% had |r| > 0.7 on levels, 8% on changes); dropped:
+  changes are mostly each month's own noise, which hides real links. The points are named
+  from the description (`plural`: states, items, sub-classes; a field without one "<field>
+  groups"; periods by their unit, "months"); over 40 points only the 5 highest and lowest x
+  are listed; the recheck skips "another period" for a correlation over every period; a
+  refusal says which points a table can take. The lead's instructions say analysts can
+  relate across any field with 10+ groups or over time, and the "link expected anyway" check
+  names months too. Real data: monthly UR vs LFPR, 18 months, r = -0.91; inflation vs index
+  across CPI's 358 items flagged built in. Cost: +41 tokens on relate's description per
+  analyst call. Checked: 195 replayed calls identical; changed only relate's description and
+  schema, and the lead's instructions.
 - **relate built on join's pairing** (`compute.line_up`, used by join, relate and the
   profiles' correlations): identical, then one deliberate change, relate naming the states
   only one side has (before, dropped unsaid): of 195 replayed calls one changed, the relate

@@ -34,23 +34,8 @@ def test_every_number_in_the_answer_keys_is_what_the_release_file_says():
         release.close()
 
 
-def test_no_eval_question_or_answer_is_in_what_the_agents_are_told():
-    import json as _json
-
-    from stats_desk.agents import analyst, lead, plan
-    from stats_desk.analysis.analyses import ANALYSES, DEFAULTS_RULE, MEANINGS
-    from stats_desk.datasets import DATASET
-    # everything an agent reads that isn't the data: prompts, tool descriptions (filled in from
-    # the dataset's description), the plan's field descriptions, the groups' meanings and
-    # defaults in the tables list, and every example the dataset's description holds
-    told = " ".join([lead.PERSONA, analyst.PERSONA, lead.Investigation.ask_analysts.__doc__,
-                     _json.dumps(plan.Plan.model_json_schema()), MEANINGS, DEFAULTS_RULE,
-                     _json.dumps(DATASET.examples),
-                     *(DATASET.fill(f.__doc__, annual_years=2) for f in ANALYSES)]).lower()
-    for q in DATA["questions"]:
-        assert q["question"].lower() not in told, q["id"]
-    for place in ("delhi", "haryana", "bihar", "nagaland", "kerala", "andaman", "chandigarh", "graduate", "muslim"):
-        assert place not in told, place
+# The leak test (no eval question or answer in what the agents are told) is every dataset's now,
+# with its own terms: tests/test_check.py, evals/data/leak.json.
 
 
 def run(answer, cannot_tell="", stopped=None, tools=(), results=None, calls=None, findings=None):

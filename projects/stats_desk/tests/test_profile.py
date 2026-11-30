@@ -155,6 +155,26 @@ def test_one_writer_writes_each_section_only_when_the_table_has_what_it_needs(tm
     assert "correlations" not in text and "Across-state" not in text
 
 
+def test_relate_refuses_cleanly_where_no_table_has_states(tmp_path, release):
+    """It names the tables that have them, or says there are none (it said "(the  tables)")."""
+    from stats_desk.analysis.analyses import relate
+    from stats_desk.analysis.data import Refusal, Release
+    from stats_desk.datasets import DATASETS
+    from stats_desk.release.store import Table, write
+    with pytest.raises(Refusal, match=r"ur_monthly has no states; relate works across states \(tables with them: "
+                                      r"ur_annual, wpr_annual\)"):
+        relate(release, "ur_monthly")
+    rows = [{"year": y, "measure": "PS+SS", "gender": g, "value": v}
+            for y in (2024, 2025) for g, v in (("person", 3.0), ("female", 4.0), ("male", 2.5))]
+    write(tmp_path / "plfs.duckdb", DATASETS["plfs"], [Table("ur_annual", "UR, annual", ["year", "measure", "gender"], rows)])
+    stateless = Release(tmp_path / "plfs.duckdb")
+    try:
+        with pytest.raises(Refusal, match="ur_annual has no states; relate works across states, and no table here has states"):
+            relate(stateless, "ur_annual")
+    finally:
+        stateless.close()
+
+
 def test_a_monthly_profile_names_the_months_not_published(release):
     text = profile(release.table("ur_monthly"))
     assert "not published: 2025-07, 2025-08" in text and "2026-03" in text

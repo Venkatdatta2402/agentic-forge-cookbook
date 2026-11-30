@@ -20,8 +20,16 @@ groups_mean = "sector urban = towns and cities, rural = villages; state = states
 describes = "people's chances there"
 describes_in = "people's chances in them"
 
+# the web page's words for this dataset (api/app.py fills the page from every dataset the
+# release holds); never shown to an agent
+[web]
+survey = "Periodic Labour Force Survey"
+topic = "labour statistics"
+asks = "jobs and work"
+questions = ["Is unemployment rising in 2026?", "Where in India are women least likely to be in the labour force?", "How does unemployment differ between young men and women in cities?"]
+
 [source]
-mcp = "PLFS"                                  # the dataset's name at MoSPI's MCP server
+mcp = "PLFS"                                 # the dataset's name at MoSPI's MCP server
 frequencies = { annual = 1, monthly = 3 }     # MoSPI's frequency codes
 probe = "ur"                                  # the indicator the daily check asks about
 # selectors MoSPI's get_data needs, which it otherwise quietly defaults (without frequency_code
@@ -46,18 +54,22 @@ source = "MoSPI PLFS, monthly"
 code = 1
 unit = "%"
 name = "labour force participation rate (LFPR)"
+# what it measures, in a line: a task's boxes (agents/choosing.py) are labelled with it
+means = "the % of the population in the labour force: employed, or seeking or available for work"
 words = 'participat|labou?r force|\bLFPR\b'
 
 [indicators.wpr]
 code = 2
 unit = "%"
 name = "worker population ratio (WPR)"
+means = "the % of the population who are employed"
 words = '\bworkers?\b|population ratio|\bWPR\b|\bemployed\b|\bemployment\b|in work\b|working'
 
 [indicators.ur]
 code = 3
 unit = "%"
 name = "unemployment rate (UR)"
+means = "the % of the labour force who are unemployed: not employed, and seeking or available for work"
 words = 'unemploy|\bUR\b'      # "unemployed" must not count as "employed"
 
 [[identities]]
@@ -103,7 +115,7 @@ synonyms = { rural = ["rural areas", "villages"], urban = ["urban areas", "towns
 [dimensions.state]
 total = "All India"
 plural = "states"
-across = true          # correlations (relate) run across its groups
+across = true          # relate's points unless a call names others (any field with 10+ groups, or the period)
 small_groups = true    # a far-off group may be a small, noisy sample: set apart as an outlier
 synonyms = { Odisha = ["Orissa"], Puducherry = ["Pondicherry"], "Jammu & Kashmir" = ["J&K"] }
 
