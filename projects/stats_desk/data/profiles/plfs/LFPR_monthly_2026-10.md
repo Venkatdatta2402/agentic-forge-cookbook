@@ -1,8 +1,7 @@
 PROFILE labour force participation rate (LFPR), monthly, latest 2026-10, ages 15+ unless stated
 headline (All India, everyone): 55.7%
 measure: current weekly status (CWS) -- the 9 monthly headlines of 2025 sit around 55.2%; the annual 2025 figure is 59.3% on usual status (PS+SS), 55.7% on current weekly status (CWS); the monthly series matches the nearer one (inferred from the numbers, not stated by MoSPI)
-series: 2025-04 55.6, 2025-05 54.8, 2025-06 54.2, 2025-07 54.9, 2025-08 55, 2025-09 55.3, 2025-10 55.4, 2025-11 55.8, 2025-12 56.1, 2026-01 55.9, 2026-02 55.9, 2026-04 55, 2026-05 54.4, 2026-06 54.4, 2026-07 55.4, 2026-08 55.6, 2026-09 55.5, 2026-10 55.7
-not published: 2026-03
+series: 2025-04 55.6, 2025-05 54.8, 2025-06 54.2, 2025-07 54.9, 2025-08 55, 2025-09 55.3, 2025-10 55.4, 2025-11 55.8, 2025-12 56.1, 2026-01 55.9, 2026-02 55.9, 2026-03 55.4, 2026-04 55, 2026-05 54.4, 2026-06 54.4, 2026-07 55.4, 2026-08 55.6, 2026-09 55.5, 2026-10 55.7
 trend 2025-04 to 2026-10: no clear trend (+0.3 points along a straight line; the months usually sit 0.6 from it)
 latest (2026-10): the highest since 2026-02 (55.9)
 groups with a clear trend: age = All ages: slightly rising (+0.7 along the line); sector = urban: slightly falling (-0.3 along the line); age = 15-29 years: slightly falling (-0.7 along the line)
