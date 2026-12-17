@@ -18,5 +18,9 @@ store/
 !08_frameworks/*/store/verdicts/
 !08_frameworks/*/store/traces/
 
+# stats desk: working files of scripts/import_dataset.py, which makes them again
+projects/stats_desk/data/drafts/
+projects/stats_desk/data/probes/
+
 # stdio servers' stderr (07_mcp)
 server.log

@@ -89,8 +89,7 @@ cp .env.example .env      # then fill in at least GROQ_API_KEY
 01_foundations/notebooks/01_your_first_llm.ipynb
 ```
 
-Every notebook's outputs are saved, so you can read the whole repo without running anything.
-Re-running produces different text; that's expected with a live model.
+Re-running a notebook produces different text; that's expected with a live model.
 
 ## API keys
 
@@ -136,7 +135,7 @@ reasoning behind each decision.
 - **Later chapters plug into earlier ones instead of rewriting them.** Memory, context and MCP
   each arrive as an ordinary component in chapter 2's loop. When a later chapter did have to
   change an earlier one, its README says what changed and why.
-- **Saved outputs are real runs.** Every notebook is committed with the outputs of a live run, so
+- **Saved outputs are real runs.** Outputs kept in the notebooks come from live runs, so
   the numbers in the READMEs can be checked against them.
 - **Results say how many runs they rest on.** Where one run could be chance, the experiment is
   repeated and reported as counts (chapter 5's 0 of 37, chapter 6's 8 of 8). Where free-tier
