@@ -12,8 +12,9 @@ gaps that change most across another field:
   - The gap youth (15-29) minus all 15+ (-13.3 points overall) varies across state: from -27.5 (Mizoram) to +3.5 (Goa); set apart as outliers (possibly small, noisy samples): Ladakh -34.2
   - The gap urban minus rural (-10.6 points overall) varies across state: from -23.5 (Sikkim) to +2.2 (Goa); set apart as outliers (possibly small, noisy samples): Chandigarh +56.1
 strongest correlations across states:
+  - LFPR and SELFEMPLOYED: r = -0.54 over 36 states
+  - CASUALWAGE and LFPR: r = -0.42 over 36 states
   - LFPR female and LFPR male: r = 0.41 over 36 states
-  - LFPR urban and LFPR rural: r = 0.38 over 36 states -- rank correlation 0.67 disagrees; driven by Chandigarh
 biggest changes since last release:
   - state = Andaman & Nicobar Islands: +6.5 points since 2024
   - state = Ladakh: +6.1 points since 2024

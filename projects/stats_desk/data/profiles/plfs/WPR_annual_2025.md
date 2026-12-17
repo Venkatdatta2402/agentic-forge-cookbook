@@ -12,8 +12,9 @@ gaps that change most across another field:
   - The gap youth (15-29) minus all 15+ (-16.0 points overall) varies across state: from -30.0 (Mizoram) to -0.3 (Goa); set apart as outliers (possibly small, noisy samples): Ladakh -37.5
   - The gap urban minus rural (-11.5 points overall) varies across state: from -24.0 (Sikkim) to +5.1 (Goa); set apart as outliers (possibly small, noisy samples): Chandigarh +52.9
 strongest correlations across states:
+  - SELFEMPLOYED and WPR: r = -0.60 over 36 states
+  - CASUALWAGE and WPR: r = -0.49 over 36 states
   - WPR female and WPR male: r = 0.42 over 36 states
-  - WPR urban and WPR rural: r = 0.34 over 36 states
 biggest changes since last release:
   - state = Andaman & Nicobar Islands: +7.4 points since 2024
   - state = Uttarakhand: -6.4 points since 2024

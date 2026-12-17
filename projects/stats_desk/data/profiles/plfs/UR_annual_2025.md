@@ -12,8 +12,9 @@ gaps that change most across another field:
   - The gap women minus men (+0.0 points overall) varies across education: from -1.1 (3.middle) to +10.6 (8.post graduate & above)
   - The gap urban minus rural (+2.4 points overall) varies across state: from -0.7 (Punjab) to +7.6 (Rajasthan); set apart as outliers (possibly small, noisy samples): Arunachal Pradesh +10.7; Goa -5.8; Nagaland +8.5
 strongest correlations across states:
+  - CASUALWAGE and UR: r = 0.54 over 36 states
   - UR female and UR male: r = 0.51 over 36 states
-  - UR urban and UR rural: r = 0.40 over 36 states
+  - SELFEMPLOYED and UR: r = 0.49 over 36 states
 biggest changes since last release:
   - state = Delhi: +3.7 points since 2024
   - state = Nagaland: -2.8 points since 2024
