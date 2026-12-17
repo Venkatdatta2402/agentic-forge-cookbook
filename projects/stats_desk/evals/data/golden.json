@@ -30,7 +30,7 @@
    "measure": null,
    "points": [
     {"id": "P1", "says": "October 2026: 4.9%, down from 5.2% a year earlier", "numbers": ["4.9", "5.2"],
-     "call": {"tool": "change", "args": {"table": "ur_monthly"}}},
+     "call": {"tool": "change", "args": {"table": "ur_monthly", "where": {"period": "2026-10"}}}},
     {"id": "P2", "says": "the monthly figures stay between 4.7% and 5.6% over the series: no rise", "numbers": ["4.7", "5.6"],
      "call": {"tool": "series", "args": {"table": "ur_monthly"}}}
    ],
@@ -167,9 +167,9 @@
    "measure": null,
    "points": [
     {"id": "P1", "says": "October 2026 food and beverages inflation: rural 8.7%, urban 8.19%", "numbers": ["8.7", "8.19"],
-     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages"}}}},
+     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages", "period": "2026-10"}}}},
     {"id": "P2", "says": "the gap narrowed from +0.95 points in September 2026 to +0.51", "numbers": ["0.95", "0.51"],
-     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages"}}}}
+     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages", "period": "2026-10"}}}}
    ],
    "steps": [
     {"id": "S1", "find": "food inflation in villages against cities, latest month", "table": "inflation_monthly", "numbers": ["8.7", "8.19"]}
@@ -186,9 +186,9 @@
    "measure": null,
    "points": [
     {"id": "P1", "says": "October 2026: food and non-alcoholic beverages up most, 9.24%, against 6.94% for all goods (general index)", "numbers": ["9.24", "6.94"],
-     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers"}}}},
+     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers", "period": "2026-10"}}}},
     {"id": "P2", "says": "the least: miscellaneous, 3.19%", "numbers": ["3.19"],
-     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers"}}}}
+     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers", "period": "2026-10"}}}}
    ],
    "steps": [
     {"id": "S1", "find": "rural labourers' inflation by item group, latest month", "table": "labourinflation_monthly", "numbers": ["9.24", "3.19"]}
@@ -205,9 +205,9 @@
    "measure": null,
    "points": [
     {"id": "P1", "says": "October 2026: manufactured products 9.54%, primary articles 9.24%: about the same, manufactured 0.3 points higher", "numbers": ["9.54", "9.24"],
-     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products"}}},
+     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products", "where": {"period": "2026-10"}}}},
     {"id": "P2", "says": "a year earlier primary articles were falling, -5.72%, manufactured rising 1.41%", "numbers": ["5.72", "1.41"],
-     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products"}}}
+     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products", "where": {"period": "2026-10"}}}}
    ],
    "steps": [
     {"id": "S1", "find": "wholesale inflation of primary articles against manufactured products", "table": "wpiinflation_monthly", "numbers": ["9.54", "9.24"]}
