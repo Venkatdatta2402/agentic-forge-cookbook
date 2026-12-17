@@ -116,7 +116,9 @@ flowchart LR
   call's context) kept every call near 4,300 tokens and answered both questions, using more tokens
   in total.
 - Behaviours to know: with no model set it reaches for OpenAI; a loaded index forgets its
-  splitter; `refresh_ref_docs` never removes a deleted file.
+  splitter; `refresh_ref_docs` never removes a deleted file. (`IngestionPipeline` with
+  `UPSERTS_AND_DELETE` does, but only into a vector store that keeps the chunks' text, which the
+  default JSON store doesn't, so `05` removes deleted files itself.)
 
 ### 06 · Mem0
 - **What decided the outcome was how memory was written, not the store.** Mem0 writes in a

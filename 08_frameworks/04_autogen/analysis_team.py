@@ -8,11 +8,17 @@ Four agents in one conversation, each seeing what the others said:
     reviewer   checks the method and the figures, and replies APPROVED or says what to fix
     reporter   writes the answer as a `Finding` -- structured output -- once the reviewer approves
 
-Who speaks next is AutoGen's `SelectorGroupChat`: a model reads the conversation and picks. Where the
-choice should not be a judgement it is code -- `next_speaker` sends the question to the planner, any
-analysis to the reviewer, and an approval to the reporter -- and returns None everywhere else, which
-hands that turn back to the model. The chat stops when the reporter has spoken, or after too many
-messages, too many tokens or too long: four termination conditions, combined with `|`.
+Who speaks next is a rule, never a judgement, so the team is AutoGen's `GraphFlow`: a directed graph of
+the four agents. Planner -> analyst -> reviewer always; from the reviewer, one of three edges, chosen by
+the `Review` form it filled in -- approved goes to the reporter, otherwise to whoever it says must fix
+it. The conditions are `route`, the same function the scratch build routes by. The reporter is the
+graph's one end node, so the chat ends when it has spoken ("Digraph execution is complete"); before
+that, it is stopped after too many messages, too many tokens, too long or a second rejection: four
+termination conditions, combined with `|`.
+
+(The first version was a `SelectorGroupChat` -- a model picks the next speaker -- with a `selector_func`
+answering every turn by rule. Every saved live run was routed by the rule alone, so the selector model
+never chose: a graph says the same thing directly, and leaves no model call to fall back on.)
 
 Three pieces of plumbing, each forced by something measured while building this:
 
@@ -248,7 +254,7 @@ def route(source, content):
     """Who speaks after `source`. Shared with the scratch build, so both teams are routed by the same rules.
 
     A review is a `Review` form, so who fixes what is a field the reviewer filled in, not a word to look
-    for in its prose. None only if the reviewer answered in prose, when the selector model reads it.
+    for in its prose. None if the reviewer answered in prose: no edge fires, and the chat ends there.
     """
     if source == "user":
         return "planner"
@@ -263,10 +269,9 @@ def route(source, content):
     return None
 
 
-def next_speaker(messages):
-    """AutoGen's `selector_func`: the routing rules, applied to the last message in the chat."""
-    last = messages[-1]
-    return route(last.source, getattr(last, "content", ""))
+def reviewed(target):
+    """A `GraphFlow` edge condition from the reviewer: true when `route` sends the review to `target`."""
+    return lambda message: route("reviewer", getattr(message, "content", "")) == target
 
 
 def rejections(messages):
@@ -276,13 +281,15 @@ def rejections(messages):
 
 MAX_REJECTIONS = 2       # the first sends the work back once; the second hands it to a person
 
+FINISHED = "Digraph execution is complete"     # GraphFlow's stop reason when its end node, the reporter, has spoken
+
 
 def build_team(client, work_dir, max_messages=MAX_MESSAGES, max_tokens=AUTOGEN_BUDGET, seconds=600, label="autogen ?",
                skills=False):
     from autogen_agentchat.agents import AssistantAgent, CodeExecutorAgent
-    from autogen_agentchat.conditions import (FunctionalTermination, MaxMessageTermination,
-                                              SourceMatchTermination, TimeoutTermination, TokenUsageTermination)
-    from autogen_agentchat.teams import SelectorGroupChat
+    from autogen_agentchat.conditions import (FunctionalTermination, MaxMessageTermination, TimeoutTermination,
+                                              TokenUsageTermination)
+    from autogen_agentchat.teams import DiGraphBuilder, GraphFlow
     from autogen_core.model_context import TokenLimitedChatCompletionContext
     from autogen_core.tools import FunctionTool
 
@@ -319,14 +326,24 @@ def build_team(client, work_dir, max_messages=MAX_MESSAGES, max_tokens=AUTOGEN_B
         seen.extend(delta)
         return rejections(seen) >= MAX_REJECTIONS
 
-    stop = (SourceMatchTermination(["reporter"]) | MaxMessageTermination(max_messages)
-            | TokenUsageTermination(max_total_token=max_tokens) | TimeoutTermination(seconds)
-            | FunctionalTermination(second_rejection))
+    # no condition for "the reporter has spoken": the reporter is the graph's end node, so the graph ends there
+    stop = (MaxMessageTermination(max_messages) | TokenUsageTermination(max_total_token=max_tokens)
+            | TimeoutTermination(seconds) | FunctionalTermination(second_rejection))
+    graph = DiGraphBuilder()
+    for agent in (planner, analyst, reviewer, reporter):
+        graph.add_node(agent)
+    graph.set_entry_point(planner)        # needed: the planner is inside a loop, so it is not a node without parents
+    graph.add_edge(planner, analyst)
+    graph.add_edge(analyst, reviewer)
+    graph.add_edge(reviewer, reporter, condition=reviewed("reporter"))
+    # A sent-back review is its own activation group. Edges into a node share one group by default, and a group
+    # waits for ALL its edges: planner -> analyst and reviewer -> analyst in one group would never both fire
+    for target in (analyst, planner):
+        graph.add_edge(reviewer, target, condition=reviewed(target.name), activation_group="sent back")
     # a structured reply is a message type the team has to be told about, or it refuses to pass it on
     from autogen_agentchat.messages import StructuredMessage
-    return SelectorGroupChat([planner, analyst, reviewer, reporter], model_client=client,
-                             selector_func=next_speaker, termination_condition=stop,
-                             custom_message_types=[StructuredMessage[B.Finding], StructuredMessage[B.Review]])
+    return GraphFlow(graph.get_participants(), graph=graph.build(), termination_condition=stop,
+                     custom_message_types=[StructuredMessage[B.Finding], StructuredMessage[B.Review]])
 
 
 # --------------------------------------------------------------------------- running it

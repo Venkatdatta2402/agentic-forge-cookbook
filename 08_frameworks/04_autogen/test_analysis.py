@@ -23,7 +23,7 @@ def test_the_traps_are_real():
 def test_autogen_team_offline():
     for qid in B.QUESTIONS:
         out = AT.run_team(B.QUESTIONS[qid], client_factory=lambda q=qid: S.replay(q), timeout=120)
-        assert out["error"] is None and out["stop_reason"] == "'reporter' answered", out
+        assert out["error"] is None and out["stop_reason"] == AT.FINISHED, out
         assert out["code_runs"] == 1 and B.grade(qid, out["finding"])["right"]
         ran = next(t["text"] for t in out["turns"] if t["kind"] == "CodeExecutionEvent")
         assert ran.startswith("exit 0"), ran                                     # the code really ran
@@ -64,6 +64,21 @@ def test_routing():
     assert [AT.route(s, c) for s, c in [("user", ""), ("planner", ""), ("analyst", ""), ("reviewer", ok),
                                         ("reviewer", back), ("reviewer", "prose, not a form")]] == \
         ["planner", "analyst", "reviewer", "reporter", "planner", None]
+
+
+def test_the_graph_follows_the_review():
+    """GraphFlow's edges from the reviewer are `route`: a review sent back to the planner goes to the planner, then
+    round the loop again, and an approval to the reporter. Every speaker comes from the graph; no model picks."""
+    from autogen_ext.models.replay import ReplayChatCompletionClient
+    plan, code = "1. Check the data. 2. Compute it.", f"```python\n{S.CODE['Q2']}\n```"
+    back = B.Review(approved=False, problems=["the plan skips returns"], fix_by="planner").model_dump_json()
+    ok = B.Review(approved=True, fix_by="nobody").model_dump_json()
+    client = ReplayChatCompletionClient([plan, code, "Done.", back, plan, code, "Done.", ok,
+                                         S.finding("Q2").model_dump_json()], model_info=S.replay("Q2").model_info)
+    out = AT.run_team(B.QUESTIONS["Q2"], client_factory=lambda: client, timeout=120)
+    spoke = [t["source"] for t in out["turns"] if t["kind"] == "TextMessage" or t["kind"].startswith("StructuredMessage")]
+    assert spoke == ["user", "planner", "analyst", "reviewer", "planner", "analyst", "reviewer", "reporter"], spoke
+    assert out["stop_reason"] == AT.FINISHED and B.grade("Q2", out["finding"])["right"]
 
 
 def test_containment():
@@ -117,7 +132,7 @@ def test_skills_offline():
 
 if __name__ == "__main__":
     for test in (test_the_traps_are_real, test_autogen_team_offline, test_scratch_team_offline, test_the_case_file,
-                 test_routing,
+                 test_routing, test_the_graph_follows_the_review,
                  test_containment, test_budgets_stop_before_the_next_call, test_termination,
                  test_skills_offline):
         test()

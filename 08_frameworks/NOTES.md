@@ -86,7 +86,9 @@ stopped at its budget on Q3 just after the reviewer approved the right figure. O
 client. Its code executor hands model-written code every API key in the environment, and runs it with
 Windows' default output encoding. It does not run inside a Jupyter kernel on Windows, and the code and its
 output never reach the other agents. The scratch build is a case file on chapter 6's board, where the
-evidence is a field the code runner owns.
+evidence is a field the code runner owns. The team was first a `SelectorGroupChat` whose `selector_func` answered
+every turn by rule; every saved live run was routed by the rule alone, so it is now a `GraphFlow` (the rule as
+the reviewer's edge conditions), checked offline. The live runs were made with the selector version.
 
 **`05_llamaindex`**:
 
@@ -101,7 +103,8 @@ evidence is a field the code runner owns.
 - **Behaviours to know.** Each is reproduced offline:
   - with no model set, LlamaIndex reaches for OpenAI;
   - a loaded index forgets its splitter;
-  - `refresh_ref_docs` never removes a deleted file;
+  - `refresh_ref_docs` never removes a deleted file (`IngestionPipeline` with `UPSERTS_AND_DELETE`
+    does, but needs a vector store that keeps the chunks' text, and the default JSON store doesn't);
   - a first build resumes only if it was saved along the way;
   - `citation_chunk_size=512` splits passages into extra sources.
 

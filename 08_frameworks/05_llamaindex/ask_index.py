@@ -270,6 +270,12 @@ def refresh(index, documents, path=INDEX_DIR, every=10, log=print):
     the corpus, so a deleted file would go on being retrieved; and it saves nothing, so a first build
     stopped half-way -- by a rate limit, say -- would start again from nothing. Saving every `every` files
     makes the build resumable, and a resumed build skips every file already in.
+
+    LlamaIndex's own answer to deleted files is `IngestionPipeline(docstore_strategy=UPSERTS_AND_DELETE)`.
+    It writes chunks only to a vector store, so the index on top must read their text back from there
+    (`VectorStoreIndex.from_vector_store`) -- which this index's default store, `SimpleVectorStore`, cannot:
+    it keeps vectors, not text. With a store that keeps text (Qdrant, Chroma, pgvector...) the pipeline is
+    the standard route, and this function would not be needed.
     """
     changed = []
     for document in documents:
