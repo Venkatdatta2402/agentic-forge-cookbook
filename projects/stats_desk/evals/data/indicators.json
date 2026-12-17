@@ -20,6 +20,10 @@
     {"id": "N5", "from": "new", "task": "Did the jobless rate move with price inflation in 2026?", "needs": [["ur"], ["inflation"]]},
     {"id": "N6", "from": "new", "task": "Are rural households seeing prices climb faster than urban ones in 2026?", "needs": [["inflation", "priceindex"]]},
     {"id": "N7", "from": "new", "task": "How much more did vegetables cost in March 2023 than a year before?", "needs": [["inflation2012", "priceindex2012"]]},
-    {"id": "N8", "from": "new", "task": "Which states have the fewest women in paid work or seeking it, and how high are prices there?", "needs": [["lfpr"], ["inflation", "priceindex"]]}
+    {"id": "N8", "from": "new", "task": "Which states have the fewest women in paid work or seeking it, and how high are prices there?", "needs": [["lfpr"], ["inflation", "priceindex"]]},
+    {"id": "N9", "from": "new", "task": "How much more did India's factories turn out last year than the year before?", "needs": [["iipgrowth", "iip"]]},
+    {"id": "N10", "from": "new", "task": "Is the making of machinery and equipment speeding up?", "needs": [["iipgrowth"]]},
+    {"id": "N11", "from": "new", "task": "How fast are bulk prices of steel climbing compared with a year ago?", "needs": [["wpiinflation"]]},
+    {"id": "N12", "from": "new", "task": "Where does the wholesale price level of onions stand against its base year?", "needs": [["wpi"]]}
   ]
 }

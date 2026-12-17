@@ -61,6 +61,24 @@ def release(release_path):
 # real CPI rows: a slice of every download (data/raw/cpi), All India for September and October
 # 2026 (and 2025: index only) on the general index and food, down to onion, tomato and rice
 CPI_RAW = json.loads((Path(__file__).parent / "fixtures" / "cpi_trimmed.json").read_text(encoding="utf-8"))
+# real national accounts rows: GDP and its growth on both bases (annual, quarterly, back series
+# from 2005-06), GVA by industry on the 2022-23 base, GSDP and per-head NSDP for six states
+NAS_RAW = json.loads((Path(__file__).parent / "fixtures" / "nas_slice.json").read_text(encoding="utf-8"))
+# real industrial production rows: both bases' April-March years, and their months from mid-2025
+IIP_RAW = json.loads((Path(__file__).parent / "fixtures" / "iip_slice.json").read_text(encoding="utf-8"))
+# real wholesale price rows: September and October 2025-26 (2022-23 base), March and April
+# 2025-26 (2011-12 base); every major group and group, and food articles down to the commodity
+WPI_RAW = json.loads((Path(__file__).parent / "fixtures" / "wpi_slice.json").read_text(encoding="utf-8"))
+# real household consumption rows: every download (both survey years, rural and urban, with and
+# without imputation), All India and four states: Goa and Andhra Pradesh (MoSPI's copied 2022-23
+# rural item spending: Goa's repeats Andhra Pradesh's), Sikkim (the highest spending), Ladakh (blanks)
+HCES_RAW = json.loads((Path(__file__).parent / "fixtures" / "hces_slice.json").read_text(encoding="utf-8"))
+# real labourers' price rows: All India, Odisha, Punjab, Delhi (its agricultural labourers' index
+# 0.00, not published; its rural labourers' general inflation "0" June-October 2025, named not
+# published) and Goa (2019 base only), June-October 2025 and September-October 2026; on the
+# 1986-87 base, five months of 2019-20 and 2024-25 (July-June years), and Assam September 2021 to
+# January 2022 (its agricultural labourers' October-December figures named not published)
+CPIALRL_RAW = json.loads((Path(__file__).parent / "fixtures" / "cpialrl_slice.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="session")
@@ -84,6 +102,70 @@ def releases_path(tmp_path_factory, release_path):
         write(path, DATASETS["cpi"], cpi.tables(raw), reference=folder / "plfs.duckdb")
     r = Release(path)
     profiles = build_profiles(r)
+    r.close()
+    add_profiles(path, profiles)
+    # national accounts: a slice of the downloads (fixtures/nas_slice.json), its totals checked
+    from stats_desk.release.sources import nas
+    raw = {(int(d["filters"]["indicator_code"]), d["filters"]["base_year"], d["filters"]["series"],
+            "fy" if d["filters"]["frequency_code"] == "Annually" else "quarterly"): d["rows"] for d in NAS_RAW.values()}
+    stored, notes = nas.tables(raw, slice_=True)
+    path = folder / "nas.duckdb"
+    write(path, DATASETS["nas"], stored, reference=folder / "plfs.duckdb")
+    r = Release(path)
+    profiles = build_profiles(r, notes)
+    r.close()
+    add_profiles(path, profiles)
+    # industrial production: every row from mid-2025 (fixtures/iip_slice.json), its totals checked
+    from stats_desk.release.sources import iip
+    raw = {(d["filters"]["base_year"], "monthly" if d["filters"]["frequency"] == "Monthly" else "fy"): d["rows"]
+           for d in IIP_RAW.values()}
+    path = folder / "iip.duckdb"
+    write(path, DATASETS["iip"], iip.tables(raw))
+    r = Release(path)
+    profiles = build_profiles(r)
+    r.close()
+    add_profiles(path, profiles)
+    # wholesale prices: two months of two years on each base, the major groups, groups and the
+    # whole food articles subtree (fixtures/wpi_slice.json), its totals checked
+    from stats_desk.release.sources import wpi
+    raw = {}
+    for d in WPI_RAW.values():
+        raw.setdefault(d["filters"]["base_year"], []).extend(d["rows"])
+    stored, notes = wpi.tables(raw)
+    path = folder / "wpi.duckdb"
+    write(path, DATASETS["wpi"], stored)
+    r = Release(path)
+    profiles = build_profiles(r, notes)
+    r.close()
+    add_profiles(path, profiles)
+    # household consumption: no source module, built from its description by the generic source
+    # (fixtures/hces_slice.json), its shares, sums, copies and every total but the states' checked
+    # (four states needn't bracket All India; all 36 do, checked on every build)
+    from stats_desk.release.sources import source
+    stored, notes, _ = source("hces").tables({name: d["rows"] for name, d in HCES_RAW.items()})
+    path = folder / "hces.duckdb"
+    checked = store.totals_problems
+
+    def all_but_states(cells, *args, **kwargs):
+        cells.totals = {f: v for f, v in cells.totals.items() if f != "state"}
+        return checked(cells, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(store, "totals_problems", all_but_states)
+        write(path, DATASETS["hces"], stored, reference=folder / "plfs.duckdb")
+    r = Release(path)
+    profiles = build_profiles(r, notes)
+    r.close()
+    add_profiles(path, profiles)
+    # prices for farm and rural labourers: also built by the generic source (fixtures/
+    # cpialrl_slice.json), its groups' totals checked, not the states'
+    stored, notes, _ = source("cpialrl").tables({name: d["rows"] for name, d in CPIALRL_RAW.items()})
+    path = folder / "cpialrl.duckdb"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(store, "totals_problems", all_but_states)
+        write(path, DATASETS["cpialrl"], stored, reference=folder / "plfs.duckdb")
+    r = Release(path)
+    profiles = build_profiles(r, notes)
     r.close()
     add_profiles(path, profiles)
     return folder

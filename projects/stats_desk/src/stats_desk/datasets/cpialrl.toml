@@ -1,0 +1,201 @@
+# Consumer prices for agricultural and rural labourers (MoSPI's CPIALRL, compiled by the Labour
+# Bureau), described as data and built by the generic source (release/sources/generic.py): no
+# module of its own. Drafted by the importer (scripts/import_dataset.py draft cpialrl), reviewed
+# against MoSPI's rows (probed 2026-12-03 and 2026-12-06).
+#
+# What the rows showed, beyond the draft:
+#   - four figures a row: index_al, index_rl, inflation_al, inflation_rl -- the index and its
+#     inflation (% on the same month a year earlier), for agricultural labourers (AL) and for rural
+#     labourers (RL). Rural labourers include agricultural labourers: two indices on two
+#     populations, never added, no combined figure
+#   - two bases. 2019 = 100: monthly from June 2025, in calendar years ("2025"), index and
+#     inflation, general index (code 1) and five groups (code 2). 1986-87 = 100: monthly from July
+#     1999 to May 2025, written in July-June agricultural years ("2019-2020 January" is January
+#     2020: All India AL 958 in July 2019, 1,014 in December, 1,016 in January, 1,018 in June 2020,
+#     1,021 in July 2020), no inflation. Its general index (code 1) for every state and All India;
+#     its groups (code 2, 37,220 rows, found on re-probing 2026-12-06; user: take them) for 20
+#     states, no All India, the food group named "Food". Code 2 also gives a "General Index" of its
+#     own, differing from code 1's in 23 months (most by 1 point; Assam's agricultural labourers
+#     October-December 2021 by ~200, where code 1's is the wrong one; Andhra Pradesh January 2004
+#     written 0.35) and missing August-December 2022: not used ([source] repeats). Code 1's general
+#     index lies between code 2's groups in every month. Its groups' rural labourers' figures are
+#     blank for five states in May and June 2022
+#   - the general index lies between its five groups (October 2026, AL: 146.36; groups 129.11 to
+#     152.92): code 1's rows are the groups' total
+#   - Delhi's agricultural labourers' index is 0.00 every month, its inflation 0: not published
+#   - the base is filtered as base_year_code, not base_year
+
+key = "cpialrl"
+name = "CPIALRL"
+publisher = "MoSPI"
+subject = "consumer prices for India's agricultural and rural labourers"
+holds = "the consumer price index for agricultural labourers and for rural labourers, and its inflation (% on the same month a year earlier); monthly, by state; the general index and its groups (food and non-alcoholic beverages; pan, tobacco and intoxicants; fuel and light; clothing and footwear; miscellaneous) on the 2019 base from June 2025; on the earlier 1986-87 base, July 1999 to May 2025, the general index, and its groups (food; pan, tobacco and intoxicants; fuel and light; clothing and footwear; miscellaneous) for 20 states, with no All India figure for the groups"
+value_note = "a published index or rate; never add or average rows -- use the total rows"
+cannot = "give one figure for agricultural and rural labourers together (they are two indices), urban prices, inflation on the 1986-87 base (not published), an All India figure for a group on the 1986-87 base (not published), or compare index levels across the two bases"
+groups_mean = "agricultural labourers = rural workers who earn mainly from farm wage work; rural labourers = all rural manual workers, agricultural labourers included; two indices, each with its own basket; the 1986-87 base's food group is food"
+describes = "prices for labourers there"
+describes_in = "prices for labourers in them"
+everyone = "the general index"
+
+[web]
+survey = "Consumer Price Index for Agricultural and Rural Labourers"
+topic = "prices for farm and rural labourers"
+asks = "the cost of living of rural workers"
+questions = ["How fast are prices rising for agricultural labourers?", "Which states have the highest inflation for rural labourers?"]
+
+[source]
+mcp = "CPIALRL"
+# get_data needs only indicator_code; the base is filtered as base_year_code (probed 2026-12-06)
+required = []
+base_filter = "base_year_code"
+conform_to = "plfs"
+rounding = 0.005
+columns = { year = "year", month = "month", state = "state", group = "item_group" }
+other_columns = ["indicator", "base_year"]
+# MoSPI's blank: inflation on the 1986-87 base is never published (an empty value)
+blanks = []
+# an index of 0 is never a price: Delhi's agricultural labourers, not published; its inflation
+# ("0") with it
+zero_is_blank = ["index"]
+# figures written as numbers that aren't published: Delhi's rural labourers' general inflation,
+# June-October 2025, "0" while its index moved every month and each of its groups rose 1% to 6%
+# (June 2025: groups 1.08 to 5.89). Its zeros sit in the first months of the 2019 base, whose
+# year-earlier index had to be linked from the 1986-87 series. And Assam's agricultural labourers'
+# general index on the 1986-87 base, October-December 2021: 1,223, 1,241, 1,251, between 1,018 in
+# September and 1,026 in January, while its rural labourers' (which include them) stayed at
+# 1,043-1,052; MoSPI's own group download (code 2) gives 1,027, 1,036, 1,032 those months. And on
+# the 1986-87 base, eight group figures that jump 8% or more for one month and come straight back
+# while the same group's index for the other kind of labourers stays flat (every series read
+# for such jumps, 2026-12-06; Meghalaya's clothing, July-August 2000, kept: both indices swung):
+#   Assam AL miscellaneous May 2022: 9,909 between 896 and 912 (RL blank that month)
+#   Andhra Pradesh RL pan, tobacco Aug 2016: 1,025 between 1,310 and 1,339 (AL 1,307-1,336)
+#   Gujarat AL clothing May 2022: 1,204 between 1,019 and 1,034 (RL blank that month)
+#   Haryana RL miscellaneous Dec 2015: 753 between 653 and 655 (AL 655-659)
+#   Karnataka RL fuel Apr 2023: 1,143 between 951 and 960 (AL 942-951)
+#   Kerala AL pan, tobacco Oct 2007: 439 between 534 and 540 (RL 532-538)
+#   Madhya Pradesh RL fuel Jul 2015: 780 between 973 and 981 (AL 976-983)
+#   Tripura RL fuel Apr 2023: 1,004 between 1,094 and 1,099 (AL 1,120-1,125)
+not_published = [
+  { table = "labourinflation_monthly", where = { state = "Delhi", labourers = "rural labourers", item_group = "general index", year = 2025, month = [6, 7, 8, 9, 10] }, why = "written 0 while the index moved every month and each group rose 1% to 6%" },
+  { table = "labourindex1986_monthly", where = { state = "Assam", labourers = "agricultural labourers", item_group = "general index", year = 2021, month = [10, 11, 12] }, why = "about 1,240, a jump of 20% for three months and back, while rural labourers' index stayed flat; MoSPI's group download gives about 1,030" },
+  { table = "labourindex1986_monthly", where = { state = "Assam", labourers = "agricultural labourers", item_group = "miscellaneous", year = 2022, month = 5 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Andhra Pradesh", labourers = "rural labourers", item_group = "pan, tobacco and intoxicants", year = 2016, month = 8 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Gujarat", labourers = "agricultural labourers", item_group = "clothing and footwear", year = 2022, month = 5 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Haryana", labourers = "rural labourers", item_group = "miscellaneous", year = 2015, month = 12 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Karnataka", labourers = "rural labourers", item_group = "fuel and light", year = 2023, month = 4 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Kerala", labourers = "agricultural labourers", item_group = "pan, tobacco and intoxicants", year = 2007, month = 10 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Madhya Pradesh", labourers = "rural labourers", item_group = "fuel and light", year = 2015, month = 7 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+  { table = "labourindex1986_monthly", where = { state = "Tripura", labourers = "rural labourers", item_group = "fuel and light", year = 2023, month = 4 }, why = "a jump of 8% or more for one month and straight back, while the same group for the other kind of labourers stayed flat (Assam: 9,909 between 896 and 912)" },
+]
+# the group download's own general index: code 1 is the download for it (see the top)
+repeats = [
+  { code = 2, base = "1986-1987", where = { group = "General Index" }, why = "the general download's figure is used; this copy differs from it in 23 months and lacks August-December 2022" },
+]
+
+[source.figures]
+index_al = { figure = "index", labourers = "agricultural labourers" }
+index_rl = { figure = "index", labourers = "rural labourers" }
+inflation_al = { figure = "inflation", labourers = "agricultural labourers" }
+inflation_rl = { figure = "inflation", labourers = "rural labourers" }
+
+[source.conform.state]
+"Andaman and Nicobar Islands" = "Andaman & Nicobar Islands"
+"Daman and Diu Dadra Nagar and Haveli" = "Dadra & Nagar Haveli & Daman & Diu"
+
+[source.conform.item_group]
+"Food and Non Alcoholic Beverages" = "food and non-alcoholic beverages"
+"Pan Tobacco and Intoxicants" = "pan, tobacco and intoxicants"
+"Fuel and Light" = "fuel and light"
+"Clothing And Footwear" = "clothing and footwear"
+Miscellaneous = "miscellaneous"
+Food = "food"
+
+[tables.monthly]
+columns = ["year", "month", "period", "state", "labourers", "item_group"]
+source = "MoSPI CPIALRL (Labour Bureau), monthly"
+
+[indicators.labourindex]
+code = [1, 2]
+figure = "index"
+tables = ["monthly"]
+fields = ["state", "labourers", "item_group"]
+totals_not_published = ["labourers"]
+unit = ""
+base = "2019"
+name = "consumer price index for agricultural and rural labourers (2019 = 100)"
+means = "the level of the prices agricultural labourers, or rural labourers, pay for what they buy, against 2019's 100"
+words = '(?:agricultural|rural|farm) (?:labourers?|labour|workers?)|\bCPI[- ]?(?:AL|RL)\b'
+
+[indicators.labourinflation]
+code = [1, 2]
+figure = "inflation"
+tables = ["monthly"]
+fields = ["state", "labourers", "item_group"]
+totals_not_published = ["labourers"]
+unit = "%"
+base = "2019"
+# published to 2 decimals; the general index's inflation lies outside its groups' by up to 0.05
+# points twice in the 2019 base's first months (Uttarakhand AL, August 2025: 1.35 against 1.40 to
+# 2.28; Goa RL, July 2025: 2.71 against -5.46 to 2.67), whose year-earlier figures were linked from
+# the 1986-87 series, which has no groups. Checked to 0.05, kept as published
+rounding = 0.025
+name = "consumer price inflation for agricultural and rural labourers (% on a year earlier)"
+means = "how fast the prices agricultural labourers, or rural labourers, pay are rising: the % change in their index from the same month a year earlier"
+words = '(?:agricultural|rural|farm) (?:labourers?|labour|workers?)|\bCPI[- ]?(?:AL|RL)\b'
+
+[indicators.labourindex1986]
+code = [1, 2]
+figure = "index"
+tables = ["monthly"]
+fields = ["state", "labourers", "item_group"]
+totals_not_published = ["labourers"]
+months_in = "julyjune"
+unit = ""
+base = "1986-1987"
+rounding = 0.5
+same_as = "labourindex"
+name = "consumer price index for agricultural and rural labourers (1986-87 = 100), July 1999 to May 2025"
+means = "the level of the prices agricultural labourers, or rural labourers, pay for what they buy, against 1986-87's 100; the general index, and its groups for 20 states"
+words = '(?:agricultural|rural|farm) (?:labourers?|labour|workers?)|\bCPI[- ]?(?:AL|RL)\b'
+
+[[identities]]
+pairs = [["labourinflation", "labourindex"]]
+because = "inflation is computed from the index (its change on the same month a year earlier)"
+
+# conformed with PLFS: the same values and total (plfs.toml)
+[dimensions.state]
+total = "All India"
+plural = "states"
+across = true
+
+# two indices on two populations (rural labourers include agricultural labourers): never added
+# or averaged, no combined figure (every indicator's totals_not_published)
+[dimensions.labourers]
+total = "agricultural and rural labourers combined"
+plural = "kinds of labourers"
+synonyms = { "agricultural labourers" = ["AL", "CPI-AL", "farm labourers", "farm workers", "agricultural workers"], "rural labourers" = ["RL", "CPI-RL", "rural workers"] }
+
+# the general index is the groups' total: code 1's rows carry no group
+[dimensions.item_group]
+total = "general index"
+empty_is_total = true
+plural = "groups"
+synonyms = { "general index" = ["general", "headline", "overall", "all items"], "food and non-alcoholic beverages" = ["food"] }
+
+# Examples in the instructions and tool descriptions, in this dataset's groups. Never the
+# eval's groups: an example that answers a test question steers it (tests/test_check.py).
+[examples]
+one_group = { state = "Odisha", labourers = "agricultural labourers" }
+by = "state"
+some_groups = { labourers = ["agricultural labourers", "rural labourers"] }
+several_groups = [{ state = "Odisha", labourers = "agricultural labourers" }, { state = "Punjab", labourers = "rural labourers" }]
+group_in_list = { labourers = "rural labourers", item_group = "fuel and light" }
+every_group = "by state"
+few_groups = "agricultural and rural labourers"
+differ_groups = "agricultural labourers in one state, and rural labourers"
+value_lists = '{"labourers": ["agricultural labourers", "rural labourers"], "period": ["2026-01", "2026-02"]}'
+compare_where = "agricultural labourers only"
+gap = "`field` labourers, `a` agricultural labourers, `b` rural labourers"
+average_groups = "two states' inflation doesn't average to All India's"
+relate = "prices (x_table labourinflation_monthly) and their level (y_table labourindex_monthly)"
+relate_by = "state"

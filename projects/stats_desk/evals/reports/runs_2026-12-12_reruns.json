@@ -1,0 +1,930 @@
+[
+ {
+  "id": "Q8",
+  "run": 1,
+  "question": "Are graduates more likely to be unemployed than others?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 1,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true,
+    "says the figures can't show cause": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "ur"
+    ],
+    "datasets": [
+     "plfs"
+    ],
+    "groups": [
+     "plfs__rates"
+    ]
+   },
+   "datasets": [
+    "plfs"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": [
+    "plfs__rates"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "ur"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 4
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 5,
+   "precision": 0.2,
+   "wasted": 2,
+   "refused": 2,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the annual unemployment rate (UR) for education levels: 7.graduate, 8.post graduate & above, and the combined lower education groups (e.g., 1.no schooling, 2.primary, 3.middle, 4.secondary, 5.higher secondary) for the latest year (2025) and the change since 2024.",
+     "Find the annual unemployment rate (UR) by education level (graduate and post graduate & above) split by gender for the latest year and the gender gap for each education level."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":[{\"education\":\"7.graduate\"},{\"education\":\"8.post graduate \\u0026 above\"},{\"education\":\"1.not literate\"},{\"education\":\"2.literate \\u0026 upto primary\"},{\"education\":\"3.middle\"},{\"education\":\"4.secondary\"},{\"education\":\"5.higher secondary\"}]}",
+     "kind": "ok",
+     "result": "value-425569",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"male\",\"b\":\"female\",\"field\":\"gender\",\"table\":\"ur_annual\",\"where\":{\"education\":[\"graduate\",\"post graduate \\u0026 above\"],\"period\":\"2025\"}}",
+     "kind": "refused",
+     "result": null,
+     "said": "ur_annual: no education '['graduate', 'post graduate & above']'; its total is 'all' (or write total). Values: 8.post graduate & above, 1.not literate, 2.literate & upto primary, 3.middle, 4.secondary,",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":{\"education\":[\"graduate\",\"post graduate \\u0026 above\"],\"gender\":[\"male\",\"female\"],\"period\":\"2025\"}}",
+     "kind": "ok",
+     "result": "value-c8eda5",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "gap",
+     "args": "{\"a\":[\"7.graduate\",\"8.post graduate \\u0026 above\",\"1.not literate\",\"2.literate \\u0026 upto primary\",\"3.middle\",\"4.secondary\",\"5.higher secondary\"],\"b\":\"2024\",\"field\":\"education\",\"table\":\"ur_annual\",\"where\":{}}",
+     "kind": "refused",
+     "result": null,
+     "said": "ur_annual: no education '2024'; its total is 'all' (or write total). Values: 1.not literate, 2.literate & upto primary, 3.middle, 4.secondary, 5.higher secondary, 6.diploma/ certificate course, 7.grad",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 8,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "change",
+     "args": "{\"by\":\"education\",\"table\":\"ur_annual\",\"where\":{}}",
+     "kind": "ok",
+     "result": "change-bc1a45",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": [
+        {
+         "education": "7.graduate"
+        },
+        {
+         "education": "8.post graduate & above"
+        },
+        {
+         "education": "1.not literate"
+        },
+        {
+         "education": "2.literate & upto primary"
+        },
+        {
+         "education": "3.middle"
+        },
+        {
+         "education": "4.secondary"
+        },
+        {
+         "education": "5.higher secondary"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-198ef5",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "education",
+       "table": "ur_annual",
+       "where": {}
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-6e785b",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": {
+        "education": [
+         "graduate",
+         "post graduate & above"
+        ],
+        "gender": [
+         "male",
+         "female"
+        ],
+        "period": "2025"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-41ae49",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 44317,
+   "by agent": {
+    "datasets": 1387,
+    "groups": 510,
+    "task check: groups": 1784,
+    "lead": 4596,
+    "indicators": 987,
+    "analyst": 32600,
+    "lead: brief": 2453
+   },
+   "model calls": 18,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 125.0,
+   "waited": 206.0,
+   "cost if paid": 0.007854,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In 2025 the unemployment rate for graduates (education level 7) was 11.2%, far above the rates for lower‑education groups such as higher secondary (4.7%), secondary (2.1%), middle (1.6%) and primary (0.6%). Post‑graduate & above workers also had a high rate of 10.0%, still well above all lower‑education categories. Thus, graduates are more likely to be unemployed than less‑educated workers. The gender‑split data for 2025 show the same pattern: graduate men had a 9% rate and graduate women 17.4%, both higher than the overall average of 3.1% and far above the rates for lower‑education groups, confirming the pattern holds for both sexes."
+ },
+ {
+  "id": "Q12",
+  "run": 1,
+  "question": "Is industry producing more machinery and equipment, or more consumer goods?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "iipgrowth"
+    ],
+    "datasets": [
+     "iip"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "nas",
+    "iip"
+   ],
+   "datasets missing": [],
+   "datasets extra": [
+    "nas"
+   ],
+   "groups": [
+    "nas__industry"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "gva",
+    "gvagrowth",
+    "iip",
+    "iipgrowth"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 12
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 6,
+   "precision": 0.17,
+   "wasted": 3,
+   "refused": 3,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find IIP index and growth for use_category = Capital Goods (including machinery and equipment) and Consumer Goods (durables and non-durables) for the latest FY (2025-26) and change since FY 2024-25.",
+     "Find GVA (real) for activity = Manufacturing sub_activity = Manufacture of Machinery and Equipment and sub_activity = Manufacture of Consumer Durables and sub_activity = Manufacture of Consumer Non‑durables for FY 2025-26 and change since FY 2024-25."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "gva2011_fy",
+      "where": {
+       "prices": "constant",
+       "activity": "Manufacturing"
+      }
+     },
+     "kind": "ok",
+     "result": "value-fa50fc",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "bysection_annual",
+      "where": {
+       "prices": "constant"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "bysection_annual has no field 'prices'. Its fields: measure, state, gender, sector, section; the time is set with 'period' (2022 to 2025)",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "bysection_julyjune",
+      "where": {
+       "prices": "constant"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "bysection_julyjune has no field 'prices'. Its fields: measure, state, gender, sector, section; the time is set with 'period' (2017-18 to 2023-24)",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "gva2011_fy",
+      "where": {
+       "prices": "constant"
+      }
+     },
+     "kind": "ok",
+     "result": "value-70eb6f",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"iip_fy\",\"where\":{\"period\":[\"2025-26\",\"2024-25\"],\"use_category\":[\"Capital Goods\",\"Consumer Durables\",\"Consumer Non-durables\"]}}",
+     "kind": "ok",
+     "result": "value-5d9a1e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sub_activity\",\"table\":\"gva_fy\",\"where\":{\"activity\":\"Manufacturing\",\"sub_activity\":[\"Manufacture of Machinery and Equipment\",\"Manufacture of Consumer Durables\",\"Manufacture of Consumer Non‑durables\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "gva_fy: no sub_activity 'Manufacture of Machinery and Equipment'; its total is 'all' (or write total). Values: Machinery and Equipment, Air Transport, Communication & Services Related to Broadcasting,",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 10,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sub_activity\",\"table\":\"gva_fy\",\"where\":{\"activity\":\"Manufacturing\",\"sub_activity\":[\"Machinery and Equipment\",\"Manufacture of Consumer Durables\",\"Manufacture of Consumer Non‑durables\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "gva_fy: no sub_activity 'Manufacture of Consumer Durables'; its total is 'all' (or write total). Values: Air Transport, Communication & Services Related to Broadcasting, Crops, Fishing and Aquaculture",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 11,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sub_activity\",\"table\":\"gva_fy\",\"where\":{\"activity\":\"Manufacturing\",\"sub_activity\":[\"Machinery and Equipment\",\"Consumer Durables\",\"Consumer Non-durables\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "gva_fy: no sub_activity 'Consumer Durables'; its total is 'all' (or write total). Values: Air Transport, Communication & Services Related to Broadcasting, Crops, Fishing and Aquaculture, Food Products",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 12,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"iipgrowth_fy\",\"where\":{\"period\":[\"2025-26\",\"2024-25\"],\"use_category\":[\"Capital Goods\",\"Consumer Durables\",\"Consumer Non-durables\"]}}",
+     "kind": "ok",
+     "result": "value-798c47",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "drill",
+     "args": "{\"table\":\"gva_fy\",\"where\":{\"activity\":\"Manufacturing\"}}",
+     "kind": "ok",
+     "result": "drill-92023f",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "iip_fy",
+       "where": {
+        "period": [
+         "April-March 2025-26",
+         "April-March 2024-25"
+        ],
+        "use_category": [
+         "Capital Goods",
+         "Consumer Durables",
+         "Consumer Non-durables"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-cdffc0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "iipgrowth_fy",
+       "where": {
+        "period": [
+         "April-March 2025-26",
+         "April-March 2024-25"
+        ],
+        "use_category": [
+         "Capital Goods",
+         "Consumer Durables",
+         "Consumer Non-durables"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-85c7a7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 18,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "drill",
+      "args": {
+       "table": "gva_fy",
+       "where": {
+        "activity": "Manufacturing"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-d4b454",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 50055,
+   "by agent": {
+    "datasets": 1407,
+    "groups": 656,
+    "task check: groups": 1679,
+    "lead": 5483,
+    "indicators": 1238,
+    "analyst": 36852,
+    "lead: brief": 2740
+   },
+   "model calls": 19,
+   "total notes": 2,
+   "totals then in the brief": 0,
+   "seconds": 156.4,
+   "waited": 258.7,
+   "cost if paid": 0.00887,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In FY 2025‑26 the IIP index for Capital Goods (machinery and equipment) was 131.1, rising from 118.8 in FY 2024‑25, while Consumer Durables and Consumer Non‑durables were 117.3 and 112.5 respectively, up from 113.8 and 111.6. The growth rate for Capital Goods was 10.4% versus 3.1% for Consumer Durables and 0.8% for Consumer Non‑durables, compared with 7.9%, 8.4% and 3.6% a year earlier. These figures show that industrial production of machinery and equipment expanded faster than that of consumer goods in the latest fiscal year."
+ },
+ {
+  "id": "Q13",
+  "run": 1,
+  "question": "How much more do people in cities spend than people in villages?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "mpce"
+    ],
+    "datasets": [
+     "hces"
+    ],
+    "groups": [
+     "hces__spending"
+    ]
+   },
+   "datasets": [
+    "hces"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": [
+    "hces__spending"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "mpce",
+    "mpcefractile",
+    "mpcesocial"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 6
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 3,
+   "precision": 0.33,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the overall MPCE difference (urban minus rural) for 2023-24 (without imputation).",
+     "Find the MPCE gap (urban minus rural) by fractile class for 2023-24 and note which fractile has the largest and smallest gap.",
+     "Find the MPCE gap (urban minus rural) by social group for 2023-24 and note which social group has the largest and smallest gap."
+    ],
+    "call 12": [
+     "Find the MPCE gap (urban minus rural) by social group for 2023-24 (without imputation) and note which social group has the largest and smallest gap."
+    ],
+    "call 19": []
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a99376",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpce_augjuly\",\"where\":{\"imputation\":\"without imputation\",\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "gap-8667c3",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"across\":\"fractile\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpcefractile_augjuly\",\"where\":{\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "gap-320fcc",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpce_augjuly",
+       "where": {
+        "imputation": "without imputation",
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "across": "fractile",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpcefractile_augjuly",
+       "where": {
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpcefractile_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a99376",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpcesocial_augjuly",
+      "where": {
+       "imputation": "without imputation"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpcesocial_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"across\":\"social\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpcesocial_augjuly\",\"where\":{\"imputation\":\"without imputation\",\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "gap-f86da7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 18,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "across": "social",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpcesocial_augjuly",
+       "where": {
+        "imputation": "without imputation",
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpcesocial_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 41904,
+   "by agent": {
+    "datasets": 1397,
+    "groups": 453,
+    "lead": 14785,
+    "indicators": 1870,
+    "analyst": 21424,
+    "lead: brief": 1975
+   },
+   "model calls": 17,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 111.3,
+   "waited": 120.0,
+   "cost if paid": 0.007146,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: Overall, urban residents spend about ₹2,874 more per person per month than rural residents (2023‑24, without imputation).  \nThe gap varies by income level: it is smallest (≈ ₹699) for the poorest 0‑5 % and largest (≈ ₹10,173) for the richest 95‑100 %.  \nAcross social groups, the urban‑rural differen"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In the 2023‑24 household consumption survey, urban households spent ₹2,874 more per person per month than rural households (urban ₹6,996 vs rural ₹4,122). The gap is larger at higher income levels, reaching a maximum of ₹10,173 in the top 5 % of spenders and a minimum of ₹699 in the bottom 5 %. By social group, the gap ranges from ₹1,897 for scheduled castes to ₹3,190 for households classified as “others”."
+ }
+]

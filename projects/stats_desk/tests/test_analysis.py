@@ -373,15 +373,16 @@ def test_a_recheck_reruns_the_analysis_in_the_other_period_and_on_the_other_meas
 
 def test_a_series_gives_the_latest_streak_and_the_latest_against_its_own_history():
     from stats_desk.analysis.compute import against_history, streak
+    from stats_desk.analysis.periods import ANNUAL, MONTHLY, QUARTERLY
     rising = {"2025-04": 5.0, "2025-05": 5.1, "2025-06": 5.3, "2025-07": 5.6}
-    assert streak(rising) == {"direction": "rose", "moves": 3, "from": "2025-04"}
+    assert streak(rising, MONTHLY) == {"direction": "rose", "moves": 3, "from": "2025-04"}
     # a period not published breaks a streak: what happened across it is not known
-    assert streak({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3}) is None
-    assert streak({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3, "2026-05": 5.4, "2026-06": 5.6}
-                  ) == {"direction": "rose", "moves": 2, "from": "2026-04"}
+    assert streak({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3}, MONTHLY) is None
+    assert streak({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3, "2026-05": 5.4, "2026-06": 5.6},
+                  MONTHLY) == {"direction": "rose", "moves": 2, "from": "2026-04"}
     # any frequency: quarters and years alike
-    assert streak({"2025-Q3": 1.0, "2025-Q4": 1.2, "2026-Q1": 1.5}) == {"direction": "rose", "moves": 2, "from": "2025-Q3"}
-    assert streak({"2022": 3.0, "2024": 2.0, "2025": 1.0}) == {"direction": "fell", "moves": 1, "from": "2024"}
+    assert streak({"2025-Q3": 1.0, "2025-Q4": 1.2, "2026-Q1": 1.5}, QUARTERLY) == {"direction": "rose", "moves": 2, "from": "2025-Q3"}
+    assert streak({"2022": 3.0, "2024": 2.0, "2025": 1.0}, ANNUAL) == {"direction": "fell", "moves": 1, "from": "2024"}
     assert against_history({"a": 6.0, "b": 4.0, "c": 5.0, "d": 5.5}) == "the highest since a (6)"
     assert against_history({"a": 6.0, "b": 7.0, "c": 5.0}) == "the lowest of the series"
     assert against_history({"a": 6.0, "b": 6.0}) is None
@@ -401,13 +402,38 @@ def test_an_average_is_over_months_of_one_figure_and_says_it_is_not_published(re
 
 def test_a_trend_is_judged_against_the_scatter_around_its_line_and_never_called_significant(release):
     from stats_desk.analysis.compute import trend_line
-    flat = trend_line({"2025-01": 5.0, "2025-02": 5.4, "2025-03": 4.8, "2025-04": 5.3, "2025-05": 4.9})
+    from stats_desk.analysis.periods import MONTHLY
+    flat = trend_line({"2025-01": 5.0, "2025-02": 5.4, "2025-03": 4.8, "2025-04": 5.3, "2025-05": 4.9}, MONTHLY)
     assert abs(flat["over"]) <= flat["scatter"]
-    steep = trend_line({"2025-01": 5.0, "2025-02": 5.5, "2025-03": 6.1, "2025-04": 6.4, "2025-05": 7.0})
+    steep = trend_line({"2025-01": 5.0, "2025-02": 5.5, "2025-03": 6.1, "2025-04": 6.4, "2025-05": 7.0}, MONTHLY)
     assert steep["over"] > 2 * steep["scatter"]
     # a month not published keeps its place on the line: 2 months apart, not 1
-    assert trend_line({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3})["per"] == pytest.approx(0.1, abs=0.01)
+    assert trend_line({"2026-01": 5.0, "2026-02": 5.1, "2026-04": 5.3}, MONTHLY)["per"] == pytest.approx(0.1, abs=0.01)
     out = A.trend(release, "ur_monthly")
     assert "points a month" in out and "not a test of statistical significance" in out
+    # the levels at the stretch's ends too, said not to be the direction (final eval Q15: a brief
+    # had only the change to give)
+    values = {r["period"]: r["value"] for r in release.table("ur_monthly").rows(
+        release.table("ur_monthly").settings(None), all_periods=True)}
+    first, last = list(values)[0], list(values)[-1]
+    t = release.table("ur_monthly")
+    assert (f"at its ends: {t.val(values[first])} in {first}, {t.val(values[last])} in {last} "
+            "(levels; the line, not these two, says the direction)") in out
+    by = A.trend(release, "ur_monthly", by="gender")
+    assert by.count("; at its ends: ") == 3                      # female, male, and the total
+
+
+def test_a_trends_stretch_is_where_its_figures_are_not_the_tables_first_period(release):
+    """CPI food by sector said "+5.80 points from 2014-01" for a line from 2026-01: the table's
+    first period came from another series of it."""
+    from stats_desk.analysis.analyses import _held_span
+    t = release.table("ur_monthly")
+    later = t.periods[3:]
+    held = {p: 1.0 for p in later}
+    start, end, gaps = _held_span(t, held, (None, None))
+    assert (start, end) == (later[0], later[-1]) and t.periods[0] not in gaps
+    # a start asked for before the figures begin: said, and every period from it not published
+    start, _, gaps = _held_span(t, held, (t.periods[0], None))
+    assert start == t.periods[0] and gaps[:3] == t.periods[:3]
     with pytest.raises(Refusal, match="annual tables hold 2 years, so use change"):
         A.trend(release, "ur_annual")

@@ -8,6 +8,7 @@ computes a rate; when a combination isn't published, the answer says what is.
 """
 
 import difflib
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -15,7 +16,7 @@ import duckdb
 
 from ..datasets import CATALOG
 # the columns saying when a row is (year, month or quarter, period), and a table's frequency
-from .periods import TIME, of_columns
+from .periods import FREQUENCIES, TIME, of_columns, read
 
 # every fact below is the datasets' own (datasets/*.toml), a field the same in each that has it
 # the value meaning "every group": person, rural + urban, All India, all
@@ -28,6 +29,19 @@ MEASURES = CATALOG.measure_names
 SETTINGS, MEASURE_FIELDS, BAND_FIELDS = CATALOG.settings, CATALOG.measures, CATALOG.bands
 # groups that contain other groups of their field: shown, never ranked against them
 CONTAINS = CATALOG.contains
+# the groups each of those contains, where the description lists them (`parts_of`)
+PARTS_OF = {f: x["parts_of"] for f, x in CATALOG.dimensions.items() if "parts_of" in x}
+
+
+def contains_others(f, k, groups) -> bool:
+    """Whether group `k` of field `f` contains others among `groups`, so is never ranked against
+    them: a group the description says contains others, unless it lists which and none of them is
+    there (national accounts' trade, hotels and transport, where a table gives it without trade
+    and transport apart)."""
+    if k not in CONTAINS.get(f, {}):
+        return False
+    parts = PARTS_OF.get(f, {}).get(k)
+    return parts is None or any(p in groups for p in parts)
 # fields whose groups overlap or measure different things: shown side by side, never ranked
 SIDE_BY_SIDE = CATALOG.side_by_side
 
@@ -73,6 +87,7 @@ class Settings:
 class Table:
     def __init__(self, con, name, title, catalog=None):
         self.con, self.name, self.title = con, name, title
+        self._decimals = None
         # its full name when several release files are attached, "cpi"."inflation_monthly": a
         # query cursor doesn't keep a connection's search path
         self.ref = f'"{catalog}"."{name}"' if catalog else f'"{name}"'
@@ -91,8 +106,14 @@ class Table:
         # the settings this table has, by kind: PLFS's a measure and an age band, CPI's none
         self.measures = [f for f in self.fields if f in MEASURE_FIELDS]
         self.bands = [f for f in self.fields if f in BAND_FIELDS]
+        # a share's field (PLFS's workers by industry): its groups add to 100, with no total
+        self.shares = [f for f in self.fields if f in CATALOG.shares]
         self.values = {f: [v for v, in con.execute(f'SELECT DISTINCT "{f}" FROM {self.ref} ORDER BY 1').fetchall()]
                        for f in self.fields}
+        # the fields a request must name or go across: a share's, and a field whose total isn't
+        # published in this table (national accounts by state: no All India figure)
+        self.required = [*self.shares, *(f for f in self.fields if f in TOTAL and TOTAL[f] not in self.values[f]
+                                         and len(self.values[f]) > 1)]
         time = self.freq.sql()
         self._time = time
         self.periods = [p for p, in con.execute(f'SELECT DISTINCT {time} FROM {self.ref} ORDER BY 1').fetchall()]
@@ -109,13 +130,101 @@ class Table:
         # `within` another, and every value's own parent, from the rows
         self.within = {f: CATALOG.dimensions[f]["within"] for f in self.fields
                        if CATALOG.dimensions.get(f, {}).get("within") in self.fields}
-        self.parent_of = {f: dict(con.execute(f'SELECT DISTINCT "{f}", "{p}" FROM {self.ref} WHERE "{f}" <> ?',
-                                              [TOTAL[f]]).fetchall())
-                          for f, p in self.within.items()}
+        # every value's parents, all the way up, from its own rows: {field: {value: {level: value}}}.
+        # A level can be skipped (WPI's milk is a commodity right under its sub-group): read level
+        # by level, its empty sub-sub-group would have led to no sub-group
+        self.parents_of = {}
+        for f in self.within:
+            up = self.ancestors(f)
+            found = con.execute(f'SELECT DISTINCT "{f}", {", ".join(chr(34) + a + chr(34) for a in up)} '
+                                f'FROM {self.ref} WHERE "{f}" <> ?', [TOTAL[f]]).fetchall()
+            self.parents_of[f] = {r[0]: dict(zip(up, r[1:])) for r in found}
         self.same = []          # tables of the same figure on another base (Release fills it)
+        # tables of the same figure in another kind of year (calendar, July-June): another series,
+        # overlapping this one in time (Release fills it)
+        self.other_years = []
         # fields whose far-off groups may be small samples, in this table's own dataset's word
         self.small_groups = (CATALOG.dataset_of(self.indicator).small_groups if self.indicator in CATALOG.indicators
                              else CATALOG.small_groups)
+
+    # ---- how its figures are written: a rate "3.1%", an index "142.5", an amount "₹19,300", a
+    # quantity "5.065 kg"; a difference "+0.4 points" (of a rate or an index), "+₹1,200" (of an
+    # amount), "+0.120 kg". A figure published to more than two decimals keeps them (a Gini
+    # coefficient, 0.237: at two, 0.24, and a difference of 0.007 "+0.0 points")
+
+    @property
+    def places(self) -> int:
+        """The decimals its figures are published to, from its rounding (0.0005: 3), when more
+        than two; else 0, and figures are written as they always were."""
+        ind = CATALOG.indicators.get(self.indicator) or {}
+        rounding = ind.get("rounding") or (CATALOG.dataset_of(self.indicator).source.get("rounding")
+                                           if self.indicator in CATALOG.indicators else None) or 0.05
+        p = max(0, round(-math.log10(2 * rounding)))
+        return p if p > 2 else 0
+
+    @property
+    def decimals(self) -> int:
+        """The decimals a difference is written to: the figures' own, read off the stored figures
+        (PLFS's rates 1, CPI's 2, a Gini coefficient 3), never fewer than 1. At one decimal, CPIALRL's
+        gap going from 0.32 to 0.36 points read "the gap widened (+0.0 points)", and an analyst
+        handed nothing in after it (span L2, 2 of 2)."""
+        if self.places:
+            return self.places
+        if self._decimals is None:
+            rows = self.con.execute(f"SELECT DISTINCT value FROM {self.ref} LIMIT 2000").fetchall()
+            said = [repr(round(v, 6)) for v, in rows if v is not None and math.isfinite(v)]
+            self._decimals = max(1, min(3, max((len(x.split(".")[1]) if "." in x and "e" not in x else 0
+                                                for x in said), default=1)))
+        return self._decimals
+
+    @property
+    def _after(self) -> str:
+        """The unit after a figure: "%" against it, a word ("kg") a space apart."""
+        return f" {self.unit}" if self.unit.isalpha() else self.unit
+
+    @property
+    def amount(self) -> bool:
+        """An amount whose parts add up to its total (national accounts' GVA by industry), not a
+        rate or average lying between them."""
+        return (CATALOG.indicators.get(self.indicator) or {}).get("kind") == "amount"
+
+    def adds_up(self, field) -> bool:
+        """Whether a field's parts add up to its total: every field of an amount, or a field said
+        to (`adds_up`: cereals to all cereals, in a table whose All India is an average)."""
+        return self.amount or bool(CATALOG.dimensions.get(field, {}).get("adds_up"))
+
+    @property
+    def money(self) -> bool:
+        """An amount in rupees: "₹" (PLFS's earnings) or "₹ crore" (national accounts)."""
+        return self.unit.startswith("₹")
+
+    def _rupees(self, x, sign="") -> str:
+        """An amount as written: "₹19,300", "₹34,536,796 crore"; `sign`: "+" or "-" in front."""
+        scale = self.unit.removeprefix("₹").strip()
+        return f"{sign}₹{x:,.0f}" + (f" {scale}" if scale else "")
+
+    def fmt(self, x) -> str:
+        return self._rupees(x) if self.money else f"{round(x, self.places or 2):g}{self._after}"
+
+    def val(self, x) -> str:
+        """A figure where a rate's % is left off ("female 5.1, male 4.0"); an amount keeps its ₹."""
+        return self._rupees(x) if self.money else f"{round(x, self.places or 2):g}"
+
+    def diff(self, x, word=True) -> str:
+        """A difference; `word`: with "points" after it (a rate's or index's), or its unit (kg)."""
+        if self.money:
+            return self._rupees(abs(x), "-" if x < 0 else "+")
+        return f"{x:+.{self.decimals}f}" + ((self._after if self.unit.isalpha() else " points") if word else "")
+
+    def per(self, x) -> str:
+        """A slope's step: "+0.39 points", "+₹450"."""
+        return (self._rupees(abs(x), "-" if x < 0 else "+") if self.money
+                else f"{x:+.{self.places or 2}f}" + (self._after if self.unit.isalpha() else " points"))
+
+    def scatter(self, x) -> str:
+        """How far values usually sit from a line: "0.3 points", "₹450"."""
+        return (self._rupees(x) if self.money
+                else f"{x:.{self.places or 1}f}" + (self._after if self.unit.isalpha() else " points"))
 
     @property
     def figure(self) -> str:
@@ -136,6 +245,8 @@ class Table:
         where = {k: str(v) for k, v in (where or {}).items()}
         # an annual table's period is its year, asked for either way
         period = where.pop("period", None) or (None if self.freq.within_year else where.pop("year", None))
+        if period is None and self.freq.column != "year":       # a July-June table's own column name
+            period = where.pop(self.freq.column, None)
         for key in where:
             if key not in self.fields:
                 raise Refusal(f"{self.name} has no field '{key}'. Its fields: {', '.join(self.fields)}; "
@@ -146,24 +257,43 @@ class Table:
                 continue
             if f in where:
                 values[f] = self._check(f, where[f])
-            elif f in TOTAL:
+            elif f in TOTAL and f not in self.required:
                 values[f] = TOTAL[f]
             elif DEFAULTS.get(f) in self.values[f]:
                 values[f] = DEFAULTS[f]
             elif len(self.values[f]) == 1:
                 values[f] = self.values[f][0]
             else:
-                raise Refusal(f"{self.name}: say which {f} ({', '.join(self.values[f])})")
+                # a field whose total this table doesn't publish says so: HCES's rural and urban,
+                # with no rural + urban figure, can't be read as everyone
+                why = f"; no {TOTAL[f]} figure is published" if f in TOTAL and f not in self.shares else ""
+                raise Refusal(f"{self.name}: say which {f} ({', '.join(self.values[f])}){why}")
         # a level named with its parents left out has its own parents: "rice" is in its sub_class,
         # class, group and division (a row for rice says them all)
         for f in [f for f in self.within if f in where and values.get(f) != TOTAL.get(f)]:
-            child, value = f, values[f]
+            chain = self.parents_of[f].get(values[f], {})
             for p in self.ancestors(f):
                 if p in where or p in vary:
                     break
-                value = self.parent_of[child].get(value, values.get(p))
-                values[p], child = value, p
+                values[p] = chain.get(p, values.get(p))
         if period is not None:
+            # a period naming its kind ("FY 2023-24", "July-June 2023-24"): this table's, or refused
+            kind, period = read(period)
+            if kind is not None and kind is not self.freq:
+                runs = (f"this table's years run {self.freq.months}" if not self.freq.within_year
+                        else f"this table is {self.freq.name}")
+                raise Refusal(f"{self.name} has no period {period} ({kind.months}): {runs}. Stored: {self.stored()}")
+            # a split year ("2023-24") asked of a calendar table: not the calendar year it starts
+            # in (analyses.in_series moves it to the figure's own series, or gives the years it
+            # overlaps). "2023-24" is written alike July-June and April-March: both are named
+            split = [f for f in FREQUENCIES if kind is None and not self.freq.within_year and f.per_year == 1
+                     and f.starts != self.freq.starts and f.written(period) and not self.freq.written(period)]
+            if split:
+                months = [f.months for f in split]
+                said = ("a calendar year" if split[0].calendar else "a split year ("
+                        + (f"{', '.join(months[:-1])} or {months[-1]}" if len(months) > 1 else months[0]) + ")")
+                raise Refusal(f"{self.name} has no period {str(period).strip()}: that is {said}, and this "
+                              f"table's years run {self.freq.months}. Stored: {self.stored()}")
             period = self.freq.normal(period)
             if period not in self.periods:
                 raise Refusal(self.no_period(period))
@@ -186,8 +316,19 @@ class Table:
         holds it (span test: told only that CPI's 2024 base has no December 2025, an analyst
         answered that the figure isn't published; the 2012 base's table has it)."""
         there = [u.name for u in self.same if period in u.periods]
+        # the same figure in another kind of year: its periods overlapping this one (a calendar year
+        # lies in two July-June years); code can't choose between them, so they are named
+        near = []
+        if not self.freq.within_year and self.freq.fits(period):
+            a, b = self.freq.span(period)
+            for u in self.other_years:
+                over = [p for p in u.periods if u.freq.span(p)[0] <= b and a <= u.freq.span(p)[1]]
+                if over:
+                    near.append(f"{u.name} (the same figure, years {u.freq.months}) has {', '.join(over)}, "
+                                f"which overlap{'s' if len(over) == 1 else ''} it: name one")
         return (f"{self.name} has no period {period}. Stored: {self.stored()}"
-                + (f"; {', '.join(there)} (the same figure on another base) has {period}" if there else ""))
+                + (f"; {', '.join(there)} (the same figure on another base) has {period}" if there else "")
+                + "".join(f"; {n}" for n in near))
 
     def _check(self, f, value):
         """A value as published, or the one it plainly means: MoSPI numbers some groups
@@ -394,6 +535,8 @@ class Release:
                        for name, card in self.cards.items()}
         for t in self.tables.values():
             t.same = [u for u in self.tables.values() if u is not t and u.figure == t.figure and u.freq == t.freq]
+            t.other_years = [u for u in self.tables.values() if u.figure == t.figure and not u.freq.within_year
+                             and not t.freq.within_year and u.freq.starts != t.freq.starts]
 
     def table(self, name) -> Table:
         if name not in self.tables:

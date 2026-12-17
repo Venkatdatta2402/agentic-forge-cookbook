@@ -1,0 +1,130 @@
+# The index of industrial production (MoSPI's IIP), described as data: the same layout as
+# cpi.toml. Probed at MoSPI's MCP server, 2026-12-02 (scratchpad phase5/iip_wpi/):
+#   - no indicator codes: a download is a base, a frequency ("Monthly"; "Annually" = April-March
+#     years, "2025-26") and `type` ("All": the general index, the sectoral split and the use-based
+#     split together). base_year, frequency and type are required
+#   - each row has two figures, the index and its growth rate (% on the same month, or April-March
+#     year, a year earlier): each is its own indicator
+#   - two bases, two lists of industries and weights, never joined by MoSPI: 2022-23 (April 2023
+#     on; 43 lines: mining and electricity by kind, water supply and waste) and 2011-12 (April
+#     2012 to March 2026; 33 lines). The two overlap for three years and disagree
+#     (2025-26: 117.7, growth 4.3 on the 2022-23 base; 158.9, growth 4.1 on the 2011-12 base).
+#     get_indicators lists the 2022-23 base, but get_metadata's api_params omit it: it works
+#   - a row's `type` says which split it is: Sectoral rows name a sector (category) and an industry
+#     inside it (sub_category; empty = the sector's own total); Use-based rows a use category;
+#     General the whole index. The two splits are of the same index, never crossed
+#   - the 2022-23 base's "Electricity" holds its renewable and non-renewable lines
+#   - older bases (2004-05, 1993-94) not taken (user, 2026-12-02)
+
+key = "iip"
+name = "IIP"
+publisher = "MoSPI"
+subject = "India's official index of industrial production"
+holds = "the index of industrial production (IIP) and its growth rate (% on the same month, or April-March year, a year earlier): the general index; by sector (mining, manufacturing, power, and on the 2022-23 base water supply and waste), with manufacturing's 23 industries (and on the 2022-23 base, mining and power by kind); and by use (primary goods, capital goods, intermediate goods, infrastructure/construction goods, consumer durables, consumer non-durables). Monthly and in April-March years, on the 2022-23 base (April 2023 on) and the earlier 2011-12 base (April 2012 to March 2026)"
+value_note = "a published index or growth rate; never add or average rows -- use the total rows"
+cannot = "give production in tonnes or rupees, figures by state, or join the 2022-23 and 2011-12 bases into one series"
+groups_mean = "branch: the sector producing (mining, manufacturing, power), sub_branch an industry inside it; use_category: the same production split by what the goods are used for; General: the whole index. A row is split by branch or by use_category, never both"
+describes = "industrial production there"
+describes_in = "industrial production in them"
+everyone = "all industry"
+
+[web]
+survey = "Index of Industrial Production"
+topic = "industrial production"
+asks = "industry"
+questions = ["How fast is industrial production growing?", "Which industries are growing fastest?"]
+
+[source]
+mcp = "IIP"
+# selectors MoSPI's get_data needs (its api_params mark them required): a request without them is refused
+required = ["base_year", "frequency", "type"]
+# indices and growth rates to one decimal
+rounding = 0.05
+frequencies = { monthly = "Monthly", fy = "Annually" }
+# MoSPI's row `type` -> which of our fields its category is
+types = { General = "", Sectoral = "branch", "Use-based category" = "use_category" }
+
+[tables.monthly]
+columns = ["year", "month", "period", "branch", "sub_branch", "use_category"]
+source = "MoSPI IIP, monthly"
+
+[tables.fy]
+columns = ["fy", "branch", "sub_branch", "use_category"]
+source = "MoSPI IIP, April-March years"
+
+[indicators.iip]
+code = 1
+base = "2022-23"
+tables = ["monthly", "fy"]
+unit = ""
+name = "index of industrial production (IIP, 2022-23 = 100)"
+means = "the level of industrial output (mining, manufacturing, electricity), against the base year's 100"
+words = '\bIIP\b|industrial (?:production|output)|index of industrial|factory output'
+
+[indicators.iipgrowth]
+code = 2
+base = "2022-23"
+tables = ["monthly", "fy"]
+unit = "%"
+name = "industrial production growth (% on a year earlier), 2022-23 base"
+means = "how fast industrial output is growing: the % change in the IIP from the same month (or April-March year) a year earlier"
+words = '\bIIP\b|industrial (?:production|output|growth)|factory output|production (?:grew|growth|rose|fell)'
+
+[indicators.iip2011]
+code = 3
+base = "2011-12"
+tables = ["monthly", "fy"]
+unit = ""
+name = "index of industrial production (IIP, 2011-12 = 100), to March 2026"
+means = "the level of industrial output (mining, manufacturing, electricity), against the base year's 100"
+same_as = "iip"
+words = '\bIIP\b|industrial (?:production|output)|index of industrial|factory output'
+
+[indicators.iipgrowth2011]
+code = 4
+base = "2011-12"
+tables = ["monthly", "fy"]
+unit = "%"
+name = "industrial production growth (% on a year earlier), 2011-12 base, to March 2026"
+means = "how fast industrial output is growing: the % change in the IIP from the same month (or April-March year) a year earlier"
+same_as = "iipgrowth"
+words = '\bIIP\b|industrial (?:production|output|growth)|factory output|production (?:grew|growth|rose|fell)'
+
+[[identities]]
+pairs = [["iip", "iipgrowth"], ["iip2011", "iipgrowth2011"]]
+because = "the growth rate is computed from the index (its change on the same month or year a year earlier)"
+
+# the sector producing, and an industry inside it; the use-based split of the same index. Each
+# total is the general index
+[dimensions.branch]
+total = "General"
+plural = "sectors"
+synonyms = { General = ["general index", "overall", "headline", "all industry"], "Mining & Quarrying" = ["mining"], "Electricity & Gas Supply" = ["electricity", "power"], "Water Supply, Sewerage & Waste Management" = ["water supply", "waste management"] }
+
+[dimensions.sub_branch]
+total = "all"
+empty_is_total = true
+within = "branch"
+plural = "industries"
+contains = { Electricity = "contains Non-Renewable Electricity and Renewable Electricity (2022-23 base)" }
+
+[dimensions.use_category]
+total = "General"
+plural = "use-based categories"
+synonyms = { "Capital Goods" = ["capital goods", "machinery and equipment"], "Infrastructure/ Construction Goods" = ["infrastructure goods", "construction goods"], "Consumer Durables" = ["consumer durables", "durables"], "Consumer Non-durables" = ["consumer non-durables", "non-durables", "FMCG"] }
+
+[examples]
+one_group = { branch = "Manufacturing" }
+by = "use_category"
+some_groups = { use_category = ["Primary Goods", "Intermediate Goods"] }
+several_groups = [{ branch = "Manufacturing" }, { use_category = "Primary Goods" }]
+group_in_list = { branch = "Manufacturing" }
+every_group = "by use_category"
+few_groups = "primary goods and intermediate goods"
+differ_groups = "manufacturing, and primary goods"
+value_lists = '{"use_category": ["Primary Goods", "Intermediate Goods"], "period": ["2026-01", "2026-06"]}'
+compare_where = "manufacturing industries only"
+gap = "`field` use_category, `a` Primary Goods, `b` Intermediate Goods"
+average_groups = "industries' growth rates don't average to the general index's"
+relate = "production growth in two months (x_table and y_table iipgrowth_monthly, each with its own period)"
+relate_by = "sub_branch"

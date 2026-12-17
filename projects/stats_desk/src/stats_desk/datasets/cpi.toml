@@ -16,7 +16,7 @@ key = "cpi"
 name = "CPI"
 publisher = "MoSPI"
 subject = "India's official consumer prices"
-holds = "consumer price inflation (% on a year earlier) and the consumer price index; monthly, by state (general index) and sector, and All India by division, group, class, sub-class and item"
+holds = "consumer price inflation (% on a year earlier) and the consumer price index; monthly, by state (general index) and sector, and All India by division (food and beverages; paan, tobacco and intoxicants; clothing and footwear; housing, water, electricity, gas and other fuels; furnishings and household equipment; health; transport; information and communication; recreation, sport and culture; education; restaurants and accommodation; personal care and miscellaneous goods and services), group, class, sub-class and item"
 value_note = "a published index or rate; never add or average rows -- use the total rows"
 cannot = "give month-on-month change (not published), compare figures across the two bases"
 groups_mean = "division > group > class > sub_class > item: the items priced, each level inside the one before"
@@ -176,11 +176,11 @@ label = "urban minus rural"
 # groups or answers: an example that answers a test question steers it (evals/data/leak.json,
 # tests/test_check.py).
 [examples]
-one_group = { state = "Gujarat", sector = "urban" }
+one_group = { state = "Rajasthan", sector = "urban" }
 by = "division"
 some_groups = { sector = ["rural", "urban"] }
-several_groups = [{ state = "Gujarat", sector = "rural" }, { division = "Health", sector = "urban" }]
-group_in_list = { state = "Gujarat", sector = "urban" }
+several_groups = [{ state = "Rajasthan", sector = "rural" }, { division = "Health", sector = "urban" }]
+group_in_list = { state = "Rajasthan", sector = "urban" }
 every_group = "by division"
 few_groups = "rural and urban"
 differ_groups = "rural prices in one state, and urban health prices across India"

@@ -65,6 +65,8 @@ class Record:
     key_switches: int = 0                               # free keys run dry and swapped mid-question
     resumes: int = 0                                    # times carried on after a pause or a closed page
     public: bool = False
+    steps: list = field(default_factory=list)           # what the page was shown, each at its second
+                                                        # into the run: replayed by /briefs/{id}/steps
 
     def __post_init__(self):
         self.conversation = self.conversation or self.id
@@ -129,6 +131,7 @@ class Record:
                 **{k: v for k, v in self.brief.items() if k != "findings"},
                 "findings": [_finding_doc(f) for f in used], "evidence": evidence,
                 "stopped": self.stopped, "error": self.error, "resumable": self.resumable,
+                "replayable": bool(self.steps),
                 "usage": {"tokens": self.spent or self.usage.get("total", 0),
                           "model_calls": self.usage.get("calls", 0), "seconds": self.usage.get("seconds", 0)}}
 

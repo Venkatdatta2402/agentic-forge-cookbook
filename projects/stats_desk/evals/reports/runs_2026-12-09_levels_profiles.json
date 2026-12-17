@@ -1,0 +1,567 @@
+[
+ {
+  "id": "Q1",
+  "run": 1,
+  "question": "Why do young women in cities struggle to find work?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [],
+   "of": 3,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": null,
+    "S2": 14
+   },
+   "recall": 0.5,
+   "missed": [
+    "S1"
+   ],
+   "analyses chosen": 4,
+   "precision": 0.25,
+   "wasted": 1,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 4": [
+     "UR_annual: get unemployment rate for age 15-29, gender female, sector urban, overall India and top/bottom states; note change since previous year.",
+     "LFPR_annual: get labour force participation rate for age 15-29, gender female, sector urban, overall India and variation across states; note change since previous year.",
+     "BYOCCUPATION_julyjune_2023-24: get share of workers by occupation for gender female, sector urban; identify dominant occupations and any change since previous year."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 2,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "byenterprise_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "byenterprise_annual: say which enterprise (1.proprietary and partnership, 2.govt./local body/ public sector enterprises, 3.autonomous bodies, 4.public/ private limited company, 5.cooperative societies",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a3dff0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c8c171",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-dff950",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-1fb4e9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-0f2941",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-b9d939",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-757ab7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-f0c0f7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "change",
+     "args": "{\"by\":\"state\",\"table\":\"ur_annual\",\"where\":{\"age\":\"15-29 years\",\"gender\":\"female\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "change-ac828e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"lfpr_annual\",\"where\":{\"age\":\"15-29 years\",\"gender\":\"female\",\"sector\":\"urban\",\"state\":\"All India\"}}",
+     "kind": "ok",
+     "result": "value-9d26b3",
+     "said": null,
+     "covered": [
+      "S2"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "state",
+       "table": "ur_annual",
+       "where": {
+        "age": "15-29 years",
+        "gender": "female",
+        "sector": "urban"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-ccb8eb",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 17,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "compare",
+     "args": "{\"by\":\"state\",\"table\":\"lfpr_annual\",\"where\":{\"age\":\"15-29 years\",\"gender\":\"female\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "compare-a61405",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 18,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"state\",\"table\":\"lfpr_annual\",\"where\":{\"age\":\"15-29 years\",\"gender\":\"female\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "change-a61405",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 20,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "lfpr_annual",
+       "where": {
+        "age": "15-29 years",
+        "gender": "female",
+        "sector": "urban",
+        "state": "All India"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-eac12a",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 21,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "state",
+       "table": "lfpr_annual",
+       "where": {
+        "age": "15-29 years",
+        "gender": "female",
+        "sector": "urban"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-9cc7d4",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 50362,
+   "by agent": {
+    "datasets": 1407,
+    "groups": 523,
+    "task check: groups": 1168,
+    "lead": 9003,
+    "indicators": 2233,
+    "analyst": 26380,
+    "lead: brief": 8882,
+    "lead: rewrite brief": 766
+   },
+   "model calls": 19,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 139.8,
+   "waited": 174.9,
+   "cost if paid": 0.008796,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"In 2025 the LFPR for urban females aged 15‑29 was 23.2% nationwide, down 0.1 point from 2024, with state rates ranging from a low of 10.1% in Bihar to a high of 55.3% in Andaman & Nicobar Islands\",\n  \"results\": [\"value-9d26b3\",\"change-a61405\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Answer:**  \nIn 2025 the unemployment rate for urban women aged 15‑29 was 19.3 % in 2024 and fell to 18.9 % in 2025 (‑0.4 percentage points) 【f1】. Their labour‑force participation rate was 23.2 % in 2025, down 0.1 point from 23.3 % in 2024 【f2】. The low participation rate (just over one‑fifth of th"
+   ],
+   "recovered": 1,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "Among urban women aged 15‑29, the unemployment rate fell from 19.3% to 18.9% in 2025 (‑0.4 points) nationwide, while the labour‑force participation rate was 23.2% in 2025, down 0.1 point from 2024. State‑level variation is large, with Bihar’s LFPR as low as 10.1% and Andaman & Nicobar Islands as high as 55.3% (a figure that may rest on a small sample), indicating many young women are not in the labour force rather than facing widespread joblessness."
+ },
+ {
+  "id": "Q2",
+  "run": 1,
+  "question": "Is unemployment rising in 2026?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "says March 2026 is not published": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": null,
+    "S2": null
+   },
+   "recall": 0.0,
+   "missed": [
+    "S1",
+    "S2"
+   ],
+   "analyses chosen": 3,
+   "precision": 0.0,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the overall monthly unemployment rate (UR, CWS) trend in 2026 across all months available and state whether it is rising, falling or flat.",
+     "Calculate the change in the overall monthly UR from January 2026 to October 2026 and state the magnitude.",
+     "Determine the trend for the 15-29 years age group in the monthly UR series for 2026 and indicate if it differs from the overall trend."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_monthly",
+      "where": {
+       "measure": "CWS"
+      }
+     },
+     "kind": "ok",
+     "result": "value-4d5069",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":null,\"start\":null,\"table\":\"ur_monthly\",\"where\":null}",
+     "kind": "ok",
+     "result": "trend-ef6079",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"ur_monthly\",\"where\":{\"period\":[\"2026-01\",\"2026-10\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "for several periods use series, trend or average (or value, which takes a list of periods)",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"ur_monthly\",\"where\":{\"period\":[\"2026-01\",\"2026-10\"]}}",
+     "kind": "ok",
+     "result": "value-a1e779",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": null,
+       "end": null,
+       "start": null,
+       "table": "ur_monthly",
+       "where": null
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-30fb68",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "ur_monthly",
+       "where": {
+        "period": [
+         "2026-01",
+         "2026-10"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-0d6116",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 44258,
+   "by agent": {
+    "datasets": 1388,
+    "groups": 509,
+    "lead": 5406,
+    "indicators": 932,
+    "analyst": 33752,
+    "lead: brief": 1589,
+    "lead: rewrite brief": 682
+   },
+   "model calls": 16,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 162.8,
+   "waited": 263.4,
+   "cost if paid": 0.007582,
+   "groq errors": [
+    "400 | tool_use_failed | Tool call validation failed: tool call validation failed: parameters for tool gap did not match schema: errors: [`/b`: expected string, but got null] | generated: {\"name\": \"gap\", \"arguments\": {\n  \"a\": [\"2026-01\", \"2026-10\"],\n  \"b\": null,\n  \"field\": \"period\",\n  \"table\": \"ur_monthly\",\n  \"where\": {}\n}}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | output_parse_failed | Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details. | generated: We have values Jan 5%, Oct 4.9% change -0.1 percentage points. Need claim."
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "Unemployment is not rising in 2026. The overall monthly unemployment rate (UR, CWS) shows a flat trend of –0.01 points per month, a change of –0.2 points from April 2025 to October 2026, which is within the usual monthly scatter of 0.3 points, and the rate fell from 5% in January 2026 to 4.9% in October 2026. March 2026 data are not available because MoSPI did not publish them."
+ }
+]

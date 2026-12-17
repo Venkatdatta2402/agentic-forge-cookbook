@@ -1,0 +1,151 @@
+# The wholesale price index (WPI, published by MoSPI's MCP server), described as data: the same
+# layout as cpi.toml. Probed 2026-12-02 (scratchpad phase5/iip_wpi/):
+#   - the index only (index_value), monthly, All India: MoSPI publishes no inflation rate for it.
+#     Inflation is worked out here, as the official rate is, from the index (% on the same month
+#     a year earlier), from the index MoSPI now holds: revised two months after first release,
+#     so a month's rate can differ from the one first announced (checked on five months of 2025:
+#     two equal to the headline as remembered, three 0.06-0.19 points apart)
+#   - two bases, two lists of commodities and weights, never joined by MoSPI: 2022-23 (April 2023
+#     on; 953 commodities) and 2011-12 (April 2012 to April 2026; 697). They overlap for three
+#     years and disagree. Some commodities move between groups (crude petroleum & natural gas: a
+#     primary article on the 2011-12 base, fuel & power on the 2022-23 base)
+#   - a five-level hierarchy: major group > group > sub-group > sub-sub-group > commodity, every
+#     name under one parent; most commodities skip the sub-sub-group (only cereals, pulses,
+#     vegetables, fruits and coal have one). The 2011-12 base names its levels majorgroup,
+#     subgroup, sub_subgroup and writes its names in sentence case ("Primary articles")
+#   - "Food Index": a major group of its own, with no levels under it, overlapping primary food
+#     articles and manufactured food products
+#   - seasonal fruits and vegetables have no index in months they aren't traded (mango, litchi,
+#     orange, sweet potato, green peas in October 2025): not stored
+#   - older bases (2004-05, 1993-94) not taken (user, 2026-12-02)
+
+key = "wpi"
+name = "WPI"
+publisher = "MoSPI"
+subject = "India's official wholesale prices"
+holds = "the wholesale price index (WPI) and wholesale price inflation (% on the same month a year earlier, worked out from the index): all commodities, the food index, and by major group (primary articles, fuel & power, manufactured products), group, sub-group and commodity (953 on the 2022-23 base). Monthly, All India, on the 2022-23 base (April 2023 on) and the earlier 2011-12 base (April 2012 to April 2026)"
+value_note = "a published index, or inflation worked out from it; never add or average rows -- use the total rows"
+cannot = "give retail prices (that is consumer prices), prices by state, month-on-month change (not published), or join the 2022-23 and 2011-12 bases into one series"
+groups_mean = "major_group > commodity_group > sub_group > sub_sub_group > commodity: the commodities priced at the first point of bulk sale, each level inside the one before (most commodities sit right under their sub_group); Food Index: a separate index of food articles and manufactured food products"
+describes = "prices there"
+describes_in = "prices in them"
+everyone = "all commodities"
+
+[web]
+survey = "Wholesale Price Index"
+topic = "wholesale prices"
+asks = "wholesale prices"
+questions = ["Is wholesale inflation rising or falling?", "Which commodities' wholesale prices rose most?"]
+
+[source]
+mcp = "WPI"
+# MoSPI defaults base_year to 2022-23 (its api_params): a request without it is refused, so a
+# download of the 2011-12 base is never quietly the newer one
+required = ["base_year"]
+# indices to one decimal
+rounding = 0.05
+# the 2011-12 base's names for the levels -> the 2022-23 base's
+columns = { majorgroup = "major_group", subgroup = "sub_group", sub_subgroup = "sub_sub_group" }
+# MoSPI's level names -> ours (`group` and `item` are CPI's fields: a field of two datasets must
+# mean the same in both)
+levels = { major_group = "major_group", group = "commodity_group", sub_group = "sub_group", sub_sub_group = "sub_sub_group", item = "commodity" }
+# the 2011-12 base's spelling of the whole index and the food index -> the 2022-23 base's
+[source.conform.major_group]
+"Wholesale price index" = "Wholesale Price Index"
+"Food index" = "Food Index"
+
+[tables.monthly]
+columns = ["year", "month", "period", "major_group", "commodity_group", "sub_group", "sub_sub_group", "commodity"]
+source = "MoSPI WPI, monthly"
+
+[indicators.wpi]
+code = 1
+base = "2022-23"
+unit = ""
+name = "wholesale price index (WPI, 2022-23 = 100)"
+means = "the level of wholesale prices (the first point of bulk sale), against the base year's 100"
+words = '\bWPI\b|wholesale price index|wholesale price level'
+
+[indicators.wpiinflation]
+code = 2
+base = "2022-23"
+unit = "%"
+name = "wholesale price inflation (% on a year earlier), 2022-23 base"
+means = "how fast wholesale prices are rising: the % change in the WPI from the same month a year earlier"
+note = "worked out from MoSPI's index (% on the same month a year earlier), as the official rate is: from the index as MoSPI now holds it, revised two months after first release, so a month's rate can differ from the one first announced"
+value_note = "inflation worked out from the published index; never add or average rows -- use the total rows"
+# worked out from one-decimal indices: their rounding moves it by up to ~0.1 points at an index of 100
+rounding = 0.15
+words = '\bWPI\b|wholesale (?:price )?inflation|wholesale prices? (?:rise|rising|rose|went up|fell|falling)'
+
+[indicators.wpi2011]
+code = 3
+base = "2011-12"
+unit = ""
+name = "wholesale price index (WPI, 2011-12 = 100), to April 2026"
+means = "the level of wholesale prices (the first point of bulk sale), against the base year's 100"
+same_as = "wpi"
+words = '\bWPI\b|wholesale price index|wholesale price level'
+
+[indicators.wpiinflation2011]
+code = 4
+base = "2011-12"
+unit = "%"
+name = "wholesale price inflation (% on a year earlier), 2011-12 base, to April 2026"
+means = "how fast wholesale prices are rising: the % change in the WPI from the same month a year earlier"
+same_as = "wpiinflation"
+note = "worked out from MoSPI's index (% on the same month a year earlier), as the official rate is: from the index as MoSPI now holds it, revised two months after first release, so a month's rate can differ from the one first announced"
+value_note = "inflation worked out from the published index; never add or average rows -- use the total rows"
+rounding = 0.15
+words = '\bWPI\b|wholesale (?:price )?inflation|wholesale prices? (?:rise|rising|rose|went up|fell|falling)'
+
+[[identities]]
+pairs = [["wpi", "wpiinflation"], ["wpi2011", "wpiinflation2011"]]
+because = "inflation is computed from the index (its change on the same month a year earlier)"
+
+# the commodities priced, as a hierarchy: an empty level is all of the one above it
+[dimensions.major_group]
+total = "Wholesale Price Index"
+plural = "major groups"
+synonyms = { "Wholesale Price Index" = ["all commodities", "headline", "overall", "general"], "Fuel & Power" = ["fuel", "energy"], "Primary Articles" = ["primary articles"], "Manufactured Products" = ["manufactured goods", "manufactured products"] }
+contains = { "Food Index" = "a separate index of food articles and manufactured food products, overlapping Primary Articles and Manufactured Products" }
+
+[dimensions.commodity_group]
+total = "all"
+empty_is_total = true
+within = "major_group"
+plural = "groups"
+
+[dimensions.sub_group]
+total = "all"
+empty_is_total = true
+within = "commodity_group"
+plural = "sub-groups"
+
+[dimensions.sub_sub_group]
+total = "all"
+empty_is_total = true
+within = "sub_group"
+plural = "sub-sub-groups"
+
+[dimensions.commodity]
+total = "all"
+empty_is_total = true
+within = "sub_sub_group"
+plural = "commodities"
+
+[examples]
+one_group = { commodity_group = "Minerals" }
+by = "commodity_group"
+some_groups = { major_group = ["Primary Articles", "Fuel & Power"] }
+several_groups = [{ commodity_group = "Minerals" }, { commodity_group = "Coal And Lignite" }]
+group_in_list = { commodity_group = "Minerals" }
+every_group = "by commodity_group"
+few_groups = "primary articles and fuel"
+differ_groups = "minerals in one month, and coal in another"
+value_lists = '{"major_group": ["Primary Articles", "Fuel & Power"], "period": ["2026-01", "2026-06"]}'
+compare_where = "manufactured products only"
+gap = "`field` major_group, `a` Primary Articles, `b` Manufactured Products"
+average_groups = "groups' inflation rates don't average to the all-commodities rate"
+relate = "wholesale inflation in two months (x_table and y_table wpiinflation_monthly, each with its own period)"
+relate_by = "commodity_group"

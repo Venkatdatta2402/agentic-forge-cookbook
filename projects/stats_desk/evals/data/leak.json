@@ -1,11 +1,34 @@
 {
-  "about": "Per dataset: names that answer its eval or span questions, which must never appear in what an agent is told outside the data (instructions, tool descriptions, examples, the groups' meanings and defaults): an example that answers a test question steers it. Checked by tests/test_check.py, for each dataset alone and for all together, with every eval question and span task. Matched as whole words, plurals too.",
+  "about": "Per dataset: names that answer its eval or span questions, which must never appear in what an agent is told outside the data (instructions, tool descriptions, examples, the groups' meanings and defaults): an example that answers a test question steers it. Checked by tests/test_check.py, for each dataset alone and for all together, with every eval question and span task. Matched as whole words, plurals too. `in_complete_lists`: terms a dataset's `holds` lines (its own and its groups') may name because they list a field's categories in full, none singled out (the tick-box calls read those lines only, never the rows); everywhere else still never.",
   "plfs": {
     "from": "the eval's questions and answer keys (golden.json): the states and groups they ask about or answer with",
     "terms": ["delhi", "haryana", "bihar", "nagaland", "kerala", "andaman", "chandigarh", "graduate", "muslim"]
   },
   "cpi": {
     "from": "CPI's span cases' answers, read off the release on 2026-11-30: A11 and I2, the food items with the highest inflation in October 2026; A13, the states with the highest and lowest inflation that month; A15, the states highest and lowest in December 2025 (2012 base)",
-    "terms": ["onion", "garlic", "ginger", "lemon", "puducherry", "tamil nadu", "telangana", "mizoram", "lakshadweep", "goa", "karnataka", "manipur", "assam"]
+    "terms": ["onion", "garlic", "ginger", "lemon", "puducherry", "tamil nadu", "telangana", "mizoram", "lakshadweep", "goa", "karnataka", "manipur", "assam"],
+    "in_complete_lists": ["beverages", "electricity", "miscellaneous"]
+  },
+  "nas": {
+    "from": "NAS's span cases' answers, read off the release on 2026-12-01: N2, the industries with the fastest and slowest real GVA growth in 2025-26; N3, the states with the highest per-head NSDP that year",
+    "terms": ["gujarat", "karnataka", "tamil nadu", "electricity", "utility", "hotels"],
+    "in_complete_lists": ["electricity", "utility", "hotels"]
+  },
+  "iip": {
+    "from": "IIP's span cases' answers, read off the release on 2026-12-02: P1, the manufacturing industries with the fastest and slowest growth in 2025-26 (2022-23 base)",
+    "terms": ["electrical equipment", "transport equipment", "furniture", "basic metals", "wearing apparel", "leather"]
+  },
+  "wpi": {
+    "from": "WPI's span cases' answers, read off the release on 2026-12-02: W1, the commodity groups with the highest and lowest wholesale inflation in October 2026 (2022-23 base)",
+    "terms": ["crude petroleum", "mineral oils", "chemicals", "beverages", "pharmaceutical", "machinery"]
+  },
+  "hces": {
+    "from": "HCES's span cases' answers, read off the release on 2026-12-03: H1, the states with the highest rural MPCE in 2023-24 (Sikkim, Chandigarh, Goa); H2, the states with the highest urban Gini (Jharkhand, Ladakh, Haryana, Karnataka). Chandigarh, Goa, Haryana and Karnataka are other datasets' terms already",
+    "terms": ["sikkim", "jharkhand", "ladakh"]
+  },
+  "cpialrl": {
+    "from": "CPIALRL's span cases' answers, read off the release on 2026-12-06: L1, the states with the highest inflation for agricultural labourers in October 2026 (Telangana 10.44%, Tripura, Puducherry); L3, the 1986-87 base's January 2020 and May 2025. Telangana and Puducherry are other datasets' terms already. Eval Q10 (held out, 2026-12-09): the item group that rose least for rural labourers in October 2026, miscellaneous (the most, food, is named in every description of the index)",
+    "terms": ["tripura", "miscellaneous"],
+    "in_complete_lists": ["beverages", "miscellaneous"]
   }
 }

@@ -933,11 +933,7 @@ details.ev summary:hover { color: var(--fg); }
         } else if (event === "step") {
           onStep(data);
         } else if (event === "brief") {
-          ended = true; finish("Finished");
-          run.briefDone = data.status === "done";
-          if (run.briefDone) { setState("lead", "done", "Brief written"); mark("lead", "m-done", { title: "Brief" }); log("lead", "Brief ready"); }
-          else log("lead", data.stopped || "No brief", true);
-          counters(); showBrief(data);
+          ended = true; finish("Finished"); briefIn(data);
         } else if (event === "paused") {
           ended = true; finish("Paused");
           log("desk", data.message, true);
@@ -956,6 +952,12 @@ details.ev summary:hover { color: var(--fg); }
              id ? { label: "Carry it on", onClick: () => start(`/briefs/${encodeURIComponent(id)}/resume`, null, $("#run-q").textContent) } : null);
     }
     busy(false);
+  }
+  function briefIn(data) {                        // the run's end: live, or the last of a replay
+    run.briefDone = data.status === "done";
+    if (run.briefDone) { setState("lead", "done", "Brief written"); mark("lead", "m-done", { title: "Brief" }); log("lead", "Brief ready"); }
+    else log("lead", data.stopped || "No brief", true);
+    counters(); showBrief(data);
   }
   function finish(status) {
     run.t1 = performance.now();
@@ -1017,8 +1019,42 @@ details.ev summary:hover { color: var(--fg); }
       $("#log").innerHTML = '<li><span class="empty">This is a saved brief: its steps were shown live when it ran.</span></li>';
       showBrief(b);
       if (b.status === "done") $$("#phases li").forEach(li => li.dataset.s = "done");
+      if (b.replayable && b.status !== "running")
+        notice("", "Its steps were kept: watch the agents work it through again, as they did when it ran.",
+               { label: "Replay how it ran", onClick: () => replay(b) });
       $(".brief").scrollIntoView({ behavior: "auto", block: "start" });
     } catch { err("Couldn't load that brief."); }
+  }
+  // A saved run's steps, fed to the same onStep the live stream uses, at the pace they came,
+  // with any gap over REPLAY_GAP seconds (a model call, a wait on Groq) cut short. The clock
+  // skips the cut time, so it and the timeline still show the run's own seconds.
+  const REPLAY_GAP = 1;
+  async function replay(b) {
+    let steps;
+    try {
+      const r = await fetch(`/briefs/${encodeURIComponent(b.id)}/steps`);
+      steps = r.ok ? (await r.json()).steps : null;
+    } catch {}
+    if (!steps || !steps.length) { err("Couldn't load that run's steps."); return; }
+    busy(true);
+    resetBoard(b.question);
+    const mine = run;
+    run.id = b.id; run.started = true; run.t0 = performance.now();
+    $("#run-status").textContent = "Replay";
+    $("#c-key").innerHTML = b.free ? "Free <small>desk key</small>" : "Yours <small>Groq key</small>";
+    $("#run").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    log("desk", "Replaying a saved run: its steps as they came, long waits cut short");
+    let at = 0;
+    for (const s of steps) {
+      const gap = Math.max(0, s.t - at); at = s.t;
+      if (gap > REPLAY_GAP) run.t0 -= (gap - REPLAY_GAP) * 1000;   // the clock skips what's cut
+      await new Promise(done => setTimeout(done, Math.min(gap, REPLAY_GAP) * 1000));
+      if (run !== mine) return;                                   // the board was reset meanwhile
+      onStep(s.step);
+    }
+    finish(b.status === "done" ? "Replayed" : b.status === "paused" ? "Paused" : "Stopped");
+    briefIn(b);
+    busy(false);
   }
 
   // ------------------------------------------------------------------ controls

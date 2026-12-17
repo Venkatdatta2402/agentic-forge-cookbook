@@ -31,6 +31,7 @@ key back within 20 s of another question taking it. At most MAX_RUNNING question
 import asyncio
 import logging
 import os
+import time
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
@@ -225,11 +226,17 @@ class Desk:
 
     async def _run(self, record: Record, key, lease, queue):
         held = {"lease": lease}
+        began = time.monotonic() - (record.steps[-1]["t"] if record.steps else 0)    # a resume goes on after
+
+        def show(said):
+            """A step to the page, and kept with its second into the run, to be replayed."""
+            record.steps.append({"t": round(time.monotonic() - began, 2), "step": said})
+            queue.put_nowait(("step", said))
 
         def listen(event):
             said = update(event)
             if said:
-                queue.put_nowait(("step", said))
+                show(said)
 
         async def spare(spent_key, retry_after):
             """A free key's day ran out mid-question: mark it spent (every machine skips it until
@@ -240,9 +247,8 @@ class Desk:
             held["lease"] = account_of(new) if new else None
             if new:
                 record.key_switches += 1
-                queue.put_nowait(("step", {"who": "desk", "kind": "note",
-                                           "step": "One free key's allowance for today ran out; "
-                                                   "carrying on with the other free key"}))
+                show({"who": "desk", "kind": "note",
+                      "step": "One free key's allowance for today ran out; carrying on with the other free key"})
             return new
 
         async def used(on_key, tokens):

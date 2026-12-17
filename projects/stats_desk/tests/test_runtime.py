@@ -212,6 +212,57 @@ async def test_prose_where_a_tool_call_was_required_gets_its_own_words_back_and_
     assert told == "You wrote this instead of calling a tool:\nThis cannot be computed with a single tool.\n\nRun the closest analysis now."
 
 
+async def test_a_reply_calling_no_tool_that_groq_keeps_nothing_of_is_asked_again_with_no_tool_required(model):
+    """Every no-tool reply in the saved span runs came back with nothing kept (20 of 20), 17 right
+    after a result; told only "call one of your tools", an analyst ran the same analysis again
+    (stopped for it) or failed every try. Asked again with no tool required, what it writes comes
+    back, and goes back to it with the next move, as when Groq keeps it."""
+    import httpx
+    from openai import BadRequestError
+
+    from stats_desk.core import trace
+
+    def unseen(request):
+        raise BadRequestError("Tool choice is required, but model did not call a tool", response=httpx.Response(
+            400, request=httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")),
+            body={"error": {"code": "tool_use_failed", "message": "Tool choice is required, but model did not call a tool"}})
+    agent = Agent("calc", "You add.", tools=Registry([Tool(add)]), model="m", when_stuck="Hand in with json now.")
+    model.steps += [call("add", a=2, b=2), unseen, say("2 and 2 make 4."), call("json", total=4)]
+    with trace.Trace("t") as recorded:
+        assert await answer(agent, "2+2", Form) == Form(total=4)
+    required, again, told = model.requests[1:]
+    assert required["tool_choice"] == "required" and "tool_choice" not in again
+    assert again["messages"] == required["messages"]               # the same conversation, asked again
+    assert told["tool_choice"] == "required"
+    assert told["messages"][-1]["content"] == ("You wrote this instead of calling a tool:\n2 and 2 make 4.\n\n"
+                                               "Hand in with json now.")
+    assert [n["text"] for n in recorded.record["notes"] if n["kind"] == "wrote instead of a tool"] == ["2 and 2 make 4."]
+    # once a step: unseen again, the tries after are the usual ones
+    model.steps += [call("add", a=1, b=1), unseen, unseen, call("json", total=2)]
+    before = len(model.requests)
+    assert await answer(agent, "1+1", Form) == Form(total=2)
+    assert [r.get("tool_choice") for r in model.requests[before + 1:]] == ["required", None, "required"]
+
+
+def test_an_optional_field_may_be_sent_null():
+    """Groq checks a call against the schema it was sent: 13 calls in the saved span runs refused
+    for `"by": null` ("expected string, but got null"), the null taken out of the schema to save
+    tokens."""
+    from stats_desk.core.tools import SchemaArgs
+
+    def look(table: str, by: str | None = None) -> str:
+        """Look a figure up."""
+        return table
+    served = SchemaArgs({"type": "object", "required": ["table"], "properties": {
+        "table": {"type": "string"}, "by": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None},
+        "where": {"anyOf": [{"type": "object"}, {"type": "array"}, {"type": "null"}], "default": None}}})
+    for t in (Tool(look), Tool(look, name="served", args=served)):
+        sent = t.schema["function"]["parameters"]["properties"]
+        assert sent["by"] == {"type": ["string", "null"]} and sent["table"] == {"type": "string"}
+        assert t.validate({"table": "ur", "by": None})["by"] is None
+    assert sent["where"] == {"anyOf": [{"type": "object"}, {"type": "array"}, {"type": "null"}]}
+
+
 def test_an_analyst_stopped_before_handing_in_has_its_results_handed_in_by_code():
     """Span test: code forced an out-of-budget analyst to hand in, the model called another
     analysis 3 times instead, each rejected and paid for. Now code hands in what it found."""
@@ -256,6 +307,107 @@ def test_a_hand_in_must_say_when_its_figures_are_on_another_setting_than_asked()
     check_settings(analyses, ["gap-123456"], "On PS+SS, ages 15+, UR is 11.2% against 3.1%.")
     check_settings(analyses, ["gap-123456"], "For persons 15 and above, usual status: 11.2%.")
     check_settings(analyses, ["value-abcdef"], "UR is 3.1%.")       # no note, nothing to say
+
+
+def test_a_hand_in_on_another_group_than_the_task_names_is_sent_back_once():
+    """Eval Q6 (2026-12-08): asked for ages 15+, an analyst read All ages (8.3% for 8.4%)."""
+    from types import SimpleNamespace
+
+    import pytest
+
+    from stats_desk.agents.analyst import check_groups
+    from stats_desk.core.tools import ToolError
+    ages = ["15 years and above", "15-29 years", "15-59 years", "All ages"]
+    asked = {"age": ({"15 years and above"}, ages), "measure": ({"PS+SS"}, ["PS+SS", "CWS"]),
+             "gender": ({"female", "male"}, ["female", "male", "person"]),
+             "state": ({"Nagaland"}, ["Nagaland", "Kerala", "All India"])}
+    analyses = SimpleNamespace(results={
+        "value-all": "result value-all\nUR, annual, 2025 | usual status (PS+SS) | age All ages | state = Nagaland | by gender\n"
+                     "All ages, female, PS+SS, Nagaland: 8.3%\nAll ages, male, PS+SS, Nagaland: 5.3%",
+        "value-15": "result value-15\nUR, annual, 2025 | usual status (PS+SS) | age 15 years and above | state = Nagaland "
+                    "| by gender\n15 years and above, female, PS+SS, Nagaland: 8.4%",
+        "value-india": "result value-india\nUR, annual, 2025 | usual status (PS+SS) | age 15 years and above | "
+                       "everyone, All India\nvalue: 3.2%",
+        "value-kerala": "result value-kerala\nUR, annual, 2025 | usual status (PS+SS) | age 15 years and above | "
+                        "state = Kerala, gender = female\nvalue: 11.2%",
+        "value-noted": "result value-noted\nnote: these figures are for age All ages, not 15 years and above as asked\n"
+                       "UR | age All ages | state = Nagaland, gender = female\nvalue: 8.3%"})
+    told = set()
+    check_groups(analyses, ["value-15", "value-india"], asked, "8.4% against 3.2% nationally.", told)   # a total passes
+    check_groups(analyses, ["value-noted"], asked, "8.3% (All ages).", told)       # the server's note: check_settings's
+    with pytest.raises(ToolError) as refused:
+        check_groups(analyses, ["value-all"], asked, "Women (All ages): 8.3%.", told)
+    assert "age All ages, not 15 years and above as the task asks (value-all)" in str(refused.value)
+    with pytest.raises(ToolError) as refused:            # a state the task doesn't name; "male" isn't in "female"
+        check_groups(analyses, ["value-kerala"], asked, "Kerala's women: 11.2%.", set())
+    assert "state Kerala, not Nagaland" in str(refused.value) and "gender" not in str(refused.value)
+    # handed in again on the same group, said in the claim: it may be all that's published
+    check_groups(analyses, ["value-all"], asked, "Women (All ages): 8.3%.", told)
+    with pytest.raises(ToolError):                       # again, but not said
+        check_groups(analyses, ["value-all"], asked, "Women: 8.3%.", told)
+    check_groups(analyses, ["value-all"], None, "Women: 8.3%.", set())            # nothing asked, nothing checked
+    # cut short before fixing it (span test: its budget went on a reply Groq rejected): code's
+    # hand-in tells the lead
+    from stats_desk.agents.agent import Stopped
+    from stats_desk.agents.analyst import handed_in_by_code
+    transcript = [{"role": "tool", "kind": "ok", "content": analyses.results["value-all"]}]
+    found = handed_in_by_code(analyses, "f1", "the task", transcript, Stopped(agent="analyst f1", reason="budget"), asked)
+    assert found.flags[1] == ("figures on another group than the task names: age All ages, not 15 years and above "
+                              "as the task asks (value-all); say so wherever they're used")
+
+
+def test_a_claim_on_a_split_without_its_total_gets_codes_note():
+    """Eval Q3: every run's by-state result showed the all-India 40%, no claim gave it."""
+    from types import SimpleNamespace
+
+    from stats_desk.agents.analyst import total_notes
+    analyses = SimpleNamespace(results={
+        "compare-states": "result compare-states\nLFPR, annual, 2025 | gender = female | by state\n"
+                          "lowest first: Delhi 13.1; Bihar 24.7; ... 30 more ...; Sikkim 66.7\n  total (All India): 40",
+        "change-states": "result change-states\nUR, annual | by state\nprevious year (2024 -> 2025): Bihar 41.1 -> 54.2 (+13.1)\n"
+                         "  total (All India): 19.3 -> 18.9 (-0.4)",
+        "value-picked": "result value-picked\nUR, annual, 2025 | age 15-29 years\nfemale, urban: 18.9%\nmale, urban: 11.8%\n"
+                        "total (15-29 years, the rest at their totals): 9.9%"})
+    assert total_notes(analyses, ["compare-states"], "Delhi is lowest at 13.1%.") == [
+        "the claim doesn't give the total its result shows: total (All India): 40 (compare-states). "
+        "In the brief, give this total beside the groups the claim names, as what they stand against."]
+    assert total_notes(analyses, ["compare-states"], "Delhi is lowest at 13.1%, against 40% for India.") == []
+    assert total_notes(analyses, ["change-states"], "Bihar rose most, +13.1; India's fell, 19.3 to 18.9.") == []
+    # groups picked by name stand against each other: no note for their total
+    assert total_notes(analyses, ["value-picked"], "Young urban women 18.9%, men 11.8%.") == []
+
+
+async def test_a_hand_in_without_its_total_is_taken_at_once_with_the_note(release_path, model):
+    """No send-back for it (span test A3, 2026-12-09: sent back, its rewrite rejected by Groq, the
+    analyst ran out of budget with no claim): taken as written, code's note on it."""
+    from stubs import call
+
+    from stats_desk.agents.analyst import TOTAL_TO_DO, Finding, run_analyst
+    from stats_desk.analysis.client import connect
+    from stats_desk.analysis.server import create
+    claim = "The worker population ratio rose most in one state and fell most in another."
+    model.steps += [
+        call("change", table="wpr_annual", by="state"),
+        lambda r: call("json", claim=claim, results=[next(m["content"] for m in r["messages"] if m["role"] == "tool")
+                                                      .split("\n")[0][7:]])]           # no third step: none needed
+    async with connect(server=create(release_path)) as analyses:
+        found = await run_analyst(analyses, "f1", "Which states saw the biggest change in the worker population ratio?",
+                                  await analyses.call("tables"))
+    assert isinstance(found, Finding) and found.claim == claim and found.results[0].startswith("change-")
+    assert found.flags == [f"the claim doesn't give the total its result shows: total (All India): "
+                           f"{found.figures[found.results[0]].split('total (All India): ')[1].splitlines()[0]} "
+                           f"({found.results[0]}). {TOTAL_TO_DO}"]
+
+
+def test_the_groups_a_task_names_are_read_from_the_tables_list():
+    from stats_desk.agents.lead import asked_of
+    tables = ("tables:\nur_annual: UR, annual; periods 2022 to 2025; measure PS+SS, CWS; fields age, gender, state\n"
+              "measure values: PS+SS, CWS\nage values: 15 years and above, 15-29 years, All ages\n"
+              "gender values: female, male, person\nstate values: Nagaland, Kerala, All India")
+    asked = asked_of("UR for women and men in Nagaland, measure PS+SS, ages 15+.", tables)
+    assert {f: v for f, (v, _) in asked.items()} == {"measure": {"PS+SS"}, "age": {"15 years and above"},
+                                                     "gender": {"female", "male"}, "state": {"Nagaland"}}
+    assert asked["age"][1] == ["15 years and above", "15-29 years", "All ages"]
 
 
 async def test_a_step_with_no_usable_reply_ends_the_agent_instead_of_crashing(model):
@@ -311,3 +463,22 @@ async def test_a_hand_in_written_as_text_is_read_as_the_form_with_the_same_check
     model.steps += [say('```json\n{"total": 40}\n```'), say('{"total": 4}')]
     assert await answer(agent, "2+2", Form) == Form(total=4)
     assert "read as your hand-in, and refused: total must be at most 10" in model.requests[1]["messages"][-1]["content"]
+
+
+async def test_a_try_that_gives_nothing_asks_for_more_tokens_up_to_the_calls_room(model, monkeypatch):
+    """The lead asks for 500 tokens (its longest reply in 310 calls: 548) and goes to 1,000, then
+    1,500, only after a try that gave nothing: an allowance is counted in the call whether used or not."""
+    from stats_desk import config
+    from stats_desk.core.llm import Reply
+    agent = Agent("calc", "You add.", tools=Registry([Tool(add)]), model="m", max_tokens=500, more_tokens=(1000, 1500))
+    empty = lambda request: Reply(content="", finish_reason="length")
+    model.steps += [empty, empty, call("json", total=4)]
+    assert await answer(agent, "2+2", Form) == Form(total=4)
+    assert [r["max_tokens"] for r in model.requests] == [500, 1000, 1500]
+    # never past the call's room, never under the first allowance
+    monkeypatch.setattr(config, "limits_for", lambda m: config.Limits(per_request=1_200))
+    model.steps += [empty, call("json", total=4)]
+    before = len(model.requests)
+    assert await answer(agent, "2+2", Form) == Form(total=4)
+    sent = [r["max_tokens"] for r in model.requests[before:]]
+    assert sent[0] == 500 and 500 <= sent[1] < 1000

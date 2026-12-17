@@ -9,13 +9,13 @@ name = "PLFS"
 publisher = "MoSPI"
 subject = "India's official labour statistics"
 # the dataset in one line: what the lead is told the desk answers questions about
-holds = "the unemployment rate (UR), labour force participation rate (LFPR) and worker population ratio (WPR); annual by state, gender, sector, age, education, religion and social group, and monthly by gender, sector and age"
+holds = "the unemployment rate (UR), labour force participation rate (LFPR) and worker population ratio (WPR); annual (calendar years, and July-June years 2017-18 to 2023-24, a separate series) by state, gender, sector, age, education, religion and social group, and monthly by gender, sector and age; average earnings in rupees (regular wages and salaries a month, casual labour wages a day, self-employment a month), annual and quarterly, by state, gender and sector; the % of regular wage/salaried employees with no written contract, no paid leave or no social security, annual, by state, gender and sector; how workers divide among kinds of work, in % shares (broad industry, industry section, status in employment, type and size of enterprise, occupation), annual, by state, gender and sector"
 # on every table's card
 value_note = "a published rate in %; never add or average rows -- use the total rows"
 # what the analysts can't give, beyond what no dataset gives (the lead's "They cannot" list)
-cannot = "give shares of people (only rates are published), adjust for prices"
+cannot = "give numbers of people (only rates, shares and average earnings are published), adjust earnings for prices"
 # what a question's words are in the tables (live run: the lead took "cities" to be unpublished)
-groups_mean = "sector urban = towns and cities, rural = villages; state = states and union territories; there is no figure for a single city or district"
+groups_mean = "sector urban = towns and cities, rural = villages; state = states and union territories; there is no figure for a single city or district; broad_industry primary, secondary, tertiary = farming, industry and construction, services (not rural or urban)"
 # what a correlation across the `across` dimension's groups describes
 describes = "people's chances there"
 describes_in = "people's chances in them"
@@ -31,13 +31,19 @@ questions = ["Is unemployment rising in 2026?", "Where in India are women least 
 [source]
 mcp = "PLFS"                                 # the dataset's name at MoSPI's MCP server
 frequencies = { annual = 1, monthly = 3 }     # MoSPI's frequency codes
+# MoSPI's year type of the July-June (agricultural) years, "2023-24": an annual request for one
+# of them returns no rows without it (probed 2026-11-30)
+year_types = { julyjune = 1 }
 probe = "ur"                                  # the indicator the daily check asks about
 # selectors MoSPI's get_data needs, which it otherwise quietly defaults (without frequency_code
 # it answers the annual table when the monthly one was meant): a request without them is refused
 required = ["frequency_code"]
 # MoSPI's column -> ours
-columns = { AgeGroup = "age", weekly_status = "measure", socialGroup = "social", General_Education = "education", state = "state", gender = "gender", sector = "sector", religion = "religion", month = "month", year = "year", quarter = "quarter" }
-other_columns = ["value", "unit", "indicator", "frequency", "year_type"]
+columns = { AgeGroup = "age", weekly_status = "measure", socialGroup = "social", General_Education = "education", state = "state", gender = "gender", sector = "sector", religion = "religion", month = "month", year = "year", quarter = "quarter", employee_contract = "condition", broad_industry_work = "broad_industry", broad_status_employment = "status", enterprise_size = "size", enterprise_type = "enterprise_type", industry = "industry", industry_section = "section", nco_division = "occupation" }
+# the distribution of workers' breakdowns: each of its downloads holds one, the others empty or
+# "all" (release/sources/plfs.py stops the build on a row with another one given)
+breakdowns = ["broad_industry_work", "broad_status_employment", "employee_contract", "enterprise_size", "enterprise_type", "industry", "industry_section", "nco_division", "nic_division"]
+other_columns = ["value", "unit", "indicator", "frequency", "year_type", "nic_division"]
 # how far rounding alone can move a published figure (rates to one decimal: half of 0.1); the
 # check that each total lies between its parts allows this much (release/store.py)
 rounding = 0.05
@@ -50,8 +56,40 @@ source = "MoSPI PLFS, annual"
 columns = ["year", "month", "period", "measure", "age", "gender", "sector"]
 source = "MoSPI PLFS, monthly"
 
+# years from July to June (MoSPI's "agricultural years", 2017-18 to 2023-24): its breakdowns
+# are published combined, unlike the calendar years' separate tables
+[tables.julyjune]
+columns = ["july_june", "measure", "state", "gender", "sector", "age", "education", "religion", "social"]
+source = "MoSPI PLFS, July-June (agricultural) years"
+
+# the quarters of the July-June years, as calendar quarters (Jul-Sep of 2023-24 is 2023-Q3): the
+# earnings, which MoSPI's July-June years give by quarter only
+[tables.quarterly]
+columns = ["year", "quarter", "state", "gender", "sector"]
+source = "MoSPI PLFS, quarters of the July-June (agricultural) years"
+
+# Groups of indicators: a question ticks the ones it needs, and the lead is shown those only
+# (agents/choosing.py). Indicators computed from each other stay in one group.
+[groups.rates]
+name = "labour force rates"
+holds = "who is in the labour force, employed or unemployed: LFPR, WPR and UR"
+
+[groups.earnings]
+name = "earnings"
+holds = "what workers earn on average, in rupees: regular wages and salaries, casual labour wages, self-employment"
+
+[groups.conditions]
+name = "job conditions"
+holds = "how many regular wage/salaried employees have no written job contract, no paid leave or no social security"
+
+[groups.work]
+name = "kinds of work"
+holds = "how workers divide among kinds of work, in % shares adding to 100: broad industry (primary, secondary, tertiary), industry section, status in employment (self-employed, regular wage/salaried, casual labour), type and size of enterprise, occupation"
+
 [indicators.lfpr]
+group = "rates"
 code = 1
+tables = ["annual", "julyjune", "monthly"]     # the tables it has (the source downloads and builds these)
 unit = "%"
 name = "labour force participation rate (LFPR)"
 # what it measures, in a line: a task's boxes (agents/choosing.py) are labelled with it
@@ -59,18 +97,165 @@ means = "the % of the population in the labour force: employed, or seeking or av
 words = 'participat|labou?r force|\bLFPR\b'
 
 [indicators.wpr]
+group = "rates"
 code = 2
+tables = ["annual", "julyjune", "monthly"]
 unit = "%"
 name = "worker population ratio (WPR)"
 means = "the % of the population who are employed"
 words = '\bworkers?\b|population ratio|\bWPR\b|\bemployed\b|\bemployment\b|in work\b|working'
 
 [indicators.ur]
+group = "rates"
 code = 3
+tables = ["annual", "julyjune", "monthly"]
 unit = "%"
 name = "unemployment rate (UR)"
 means = "the % of the labour force who are unemployed: not employed, and seeking or available for work"
 words = 'unemploy|\bUR\b'      # "unemployed" must not count as "employed"
+
+# Earnings (probed 2026-11-30): calendar years by state, gender and sector, one figure a year;
+# July-June years by quarter only (Jul-Sep...), stored as calendar quarters. Workers counted by
+# current weekly status, the only status MoSPI publishes them on.
+# Job conditions (probed 2026-12-01): MoSPI's indicator 5 in July-June years; in calendar years
+# the same figures are filed under 4, the distribution of workers, as its employee_contract
+# breakdown. Its four conditions overlap (an employee can lack all three).
+[indicators.conditions]
+group = "conditions"
+code = 5
+codes = { annual = 4 }
+filters = { annual = { employee_contract_code = "1,2,3,4" } }
+tables = ["annual", "julyjune"]
+fields = ["state", "gender", "sector", "condition"]
+unit = "%"
+name = "employment conditions of regular wage/salaried employees"
+means = "the % of regular wage or salaried employees with no written job contract, not eligible for paid leave, without social security, or with none of the three"
+words = 'contract|paid leave|social security|job conditions|employment conditions'
+note = "employees counted by their usual status (PS+SS), as MoSPI publishes these figures"
+
+[indicators.salary]
+group = "earnings"
+code = 6
+tables = ["annual", "quarterly"]
+fields = ["state", "gender", "sector"]
+unit = "₹"
+name = "average monthly earnings from regular wage/salaried work"
+means = "what regular wage or salaried employees earned on average in the calendar month before the survey, in rupees"
+words = 'salar|regular wage|\bwages? and salar'
+rounding = 0.5
+value_note = "a published average in rupees, not adjusted for prices; never add or average rows -- use the total rows"
+note = "workers counted by their current weekly status (CWS), as MoSPI publishes these figures"
+
+[indicators.casualwage]
+group = "earnings"
+code = 7
+tables = ["annual", "quarterly"]
+fields = ["state", "gender", "sector"]
+unit = "₹"
+name = "average daily wage from casual labour"
+means = "what casual labourers earned on average a day from casual work other than public works, in rupees"
+words = 'casual|daily wage|\bday labou?r'
+rounding = 0.5
+value_note = "a published average in rupees, not adjusted for prices; never add or average rows -- use the total rows"
+note = "workers counted by their current weekly status (CWS), as MoSPI publishes these figures"
+
+[indicators.selfemployed]
+group = "earnings"
+code = 8
+tables = ["annual", "quarterly"]
+fields = ["state", "gender", "sector"]
+unit = "₹"
+name = "average monthly gross earnings from self-employment"
+means = "what the self-employed earned on average, gross, in the 30 days before the survey, in rupees"
+words = 'self[- ]?employ'
+rounding = 0.5
+value_note = "a published average in rupees, not adjusted for prices; never add or average rows -- use the total rows"
+note = "workers counted by their current weekly status (CWS), as MoSPI publishes these figures"
+
+# Kinds of work (probed 2026-12-01, phase5/plfs/kinds_rows.json): MoSPI's indicator 4, the
+# distribution of workers, one breakdown at a time (`filters`; a breakdown's "all", 100 by
+# definition, isn't fetched). Each is a share: its groups add to 100 (role "share"). Calendar
+# years keep each breakdown apart; July-June years add enterprise size and occupation, but give
+# status in employment for All India on usual status (PS+SS) only by an industry left unnamed:
+# those rows are dropped, so its All India figures are on CWS alone (states' on both).
+[indicators.byindustry]
+group = "work"
+code = 4
+tables = ["annual", "julyjune"]
+filters = { annual = { broad_industry_work_code = "1,2,3" }, julyjune = { broad_industry_work_code = "1,2,3" } }
+fields = ["measure", "state", "gender", "sector", "broad_industry"]
+unit = "%"
+name = "% of workers by broad industry"
+means = "how workers divide among the primary sector (farming, forestry, fishing), the secondary sector (mining, manufacturing, utilities, construction) and the tertiary sector (services), in % adding to 100"
+words = 'primary sector|secondary sector|tertiary sector|broad industr|in agriculture|services sector'
+value_note = "a published share of workers in %: the broad_industry groups add to 100; never average rows"
+note = "workers counted by their current weekly status (CWS), as MoSPI publishes these figures"
+
+[indicators.bystatus]
+group = "work"
+code = 4
+tables = ["annual", "julyjune"]
+filters = { annual = { broad_status_employment_code = "1,2,3,4,5" }, julyjune = { broad_status_employment_code = "1,2,3,4,5" } }
+fields = { annual = ["measure", "state", "gender", "sector", "industry", "status"], julyjune = ["measure", "state", "gender", "sector", "status"] }
+unit = "%"
+name = "% of workers by status in employment"
+means = "how workers divide among the self-employed (own-account workers and employers, helpers in household enterprises), regular wage/salaried employees and casual labourers, in % adding to 100"
+words = 'status in employment|kind of employment|own[- ]account|\bhelpers?\b|share of (?:the )?(?:self[- ]employed|regular|casual)'
+value_note = "a published share of workers in %: 3.all self employed, 4 and 5 add to 100; 1 and 2 are kinds of self-employed, inside 3 (on CWS they add to a little less than 3); never average rows"
+note = "calendar years: by industry for All India on usual status (PS+SS) only; July-June years: for All India on current weekly status (CWS) only, for states on both"
+
+[indicators.byenterprise]
+group = "work"
+code = 4
+tables = ["annual"]
+filters = { annual = { enterprise_type_code = "1,2,3,4,5,6,7,8" } }
+rename = { enterprise_type = "enterprise" }      # the share here; in bysize, the type each size is among
+fields = ["measure", "state", "gender", "sector", "enterprise"]
+unit = "%"
+name = "% of workers by type of enterprise"
+means = "how workers divide among proprietary and partnership enterprises, government and public sector enterprises, companies, cooperatives, trusts, employers' households and others, in % adding to 100"
+words = 'type of enterprise|enterprise type|proprietar|partnership|public sector enterprise|cooperative|private limited|limited compan'
+value_note = "a published share of workers in %: the enterprise groups add to 100; never average rows"
+note = "workers counted by their usual status (PS+SS), as MoSPI publishes these figures; MoSPI's data doesn't say which workers the breakdown covers"
+
+[indicators.bysize]
+group = "work"
+code = 4
+tables = ["julyjune"]
+filters = { julyjune = { enterprise_size_code = "1,2,3,4,5" } }
+fields = ["measure", "state", "gender", "sector", "enterprise_type", "size"]
+unit = "%"
+name = "% of workers by size of enterprise"
+means = "how workers divide by the number of workers in their enterprise (1-5, 6-9, 10-19, 20 or more), in % adding to 100, among all workers or among those in one type of enterprise"
+words = 'size of (?:the )?enterprise|enterprise size|small enterprise|large enterprise|workers or more'
+value_note = "a published share of workers in %: the size groups add to 100 within each enterprise_type; never average rows"
+note = "workers counted by their usual status (PS+SS), as MoSPI publishes these figures; July-June years only"
+
+[indicators.bysection]
+group = "work"
+code = 4
+tables = ["annual", "julyjune"]
+filters = { annual = { industry_section_code = "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22" }, julyjune = { industry_section_code = "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22" } }
+fields = ["measure", "state", "gender", "sector", "section"]
+unit = "%"
+name = "% of workers by industry section"
+means = "how workers divide among the 21 sections of the National Industrial Classification 2008 (agriculture, manufacturing, construction, trade, transport, education, health and the rest), in % adding to 100"
+words = 'industry section|\bindustr(?:y|ies)\b|manufactur|construction|\btrade\b|transport|hotel|financ|real estate|public administration|\bNIC\b'
+value_note = "a published share of workers in %: the section groups add to 100; never average rows"
+note = "workers counted by their usual status (PS+SS), as MoSPI publishes these figures"
+
+[indicators.byoccupation]
+group = "work"
+code = 4
+tables = ["julyjune"]
+filters = { julyjune = { nco_division_code = "2,3,4,5,6,7,8,9,10,11" } }
+fields = ["measure", "gender", "sector", "occupation"]
+unit = "%"
+name = "% of workers by occupation"
+means = "how workers divide among the divisions of the National Classification of Occupations (managers, professionals, technicians, clerks, service and sales workers, skilled farm workers, craft workers, machine operators, elementary occupations), in % adding to 100"
+words = 'occupation|\bNCO\b|professionals|clerks|elementary|machine operator|craft'
+value_note = "a published share of workers in %: the occupation groups add to 100; never average rows"
+note = "workers counted by their usual status (PS+SS), as MoSPI publishes these figures; All India only, July-June years only"
 
 [[identities]]
 pairs = [["lfpr", "wpr"], ["ur", "wpr"]]
@@ -97,10 +282,67 @@ no_total = "overlapping bands (15-29 is inside 15 years and above); pick one ban
 side_by_side = "the bands overlap (15-29 is inside 15 years and above)"
 missing_in = "education"      # MoSPI's education rows give no age: the band is worked out from the numbers
 
+[dimensions.condition]
+role = "band"
+default = "1.with no written job contract"
+short = "no written job contract"
+no_total = "overlapping conditions (an employee can lack a contract, paid leave and social security all at once); pick one"
+side_by_side = "the conditions overlap (one employee can lack all three)"
+
+[dimensions.condition.synonyms]
+"1.with no written job contract" = ["no written contract", "no contract", "without a contract", "without a written contract"]
+"2.not eligible for paid leave" = ["no paid leave", "without paid leave"]
+"3.without any social security benefit" = ["no social security", "without social security"]
+"4.not eligible for paid leave, w.o. written job contract and w.o. any SSB" = ["none of the three", "all three", "no contract, paid leave or social security"]
+
 [dimensions.age.synonyms]
 "15 years and above" = ["15+", "15 and above", "15 and over", "15 and older", "15 or older", "15 years and over", "15 years or older", "aged 15 and"]
 "15-29 years" = ["15-29", "15–29", "15 to 29"]
 "15-59 years" = ["15-59", "15–59", "15 to 59"]
+
+# Shares (role "share"): no total -- MoSPI's "all" row is 100 by definition and isn't stored --
+# and no default: a request names one or more groups, or goes across them. The groups add to
+# 100 (the build checks it), less any that `contains` others.
+[dimensions.broad_industry]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+synonyms = { "primary sector (Div. 01-03 of NIC 2008)" = ["primary", "primary sector", "farming"], "secondary sector (Div. 05-43 of NIC 2008)" = ["secondary", "secondary sector"], "tertiary sector (Div. 45-99 of NIC 2008)" = ["tertiary", "tertiary sector", "services"] }
+
+[dimensions.status]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+contains = { "3.all self employed" = "contains 1.self-employed: own account worker, employer and 2.self-employed: helper in household enterprise" }
+# the groups inside another, left out when the shares are added up: 3, 4 and 5 make 100 (on CWS,
+# 1 and 2 add to a little less than 3: 54.0 against 55.2, All India 2025)
+parts_of = { "3.all self employed" = ["1.self-employed: own account worker, employer", "2.self-employed: helper in household enterprise"] }
+synonyms = { "3.all self employed" = ["self-employed", "self employed", "all self-employed"], "1.self-employed: own account worker, employer" = ["own-account workers", "own account workers", "employers"], "2.self-employed: helper in household enterprise" = ["helpers", "unpaid helpers", "helpers in household enterprises"], "4.regular wage/salary" = ["regular wage/salaried", "regular employees", "salaried", "regular wage"], "5.casual labour" = ["casual labourers", "casual workers", "casual"] }
+
+[dimensions.enterprise]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+
+[dimensions.size]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+synonyms = { ">=20" = ["20 or more", "20+", "20 and more", "20 or more workers"] }
+
+[dimensions.section]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+
+[dimensions.occupation]
+role = "share"
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+
+# the industry a status in employment is among (calendar years, All India): its groups overlap
+[dimensions.industry]
+total = "total"
+empty_is_total = true
+contains = { "05-43 (secondary)" = "contains 05-09, 10-33, 35-39 and 41-43", "45-99 (tertiary)" = "contains 45-47, 49-53, 55-56 and 58-99" }
+
+# the type of enterprise an enterprise size is among (July-June years)
+[dimensions.enterprise_type]
+total = "all"
 
 # `synonyms`: other words for a value, matched by code (an analysis asked for "women", a task
 # naming "cities"); never shown to an agent

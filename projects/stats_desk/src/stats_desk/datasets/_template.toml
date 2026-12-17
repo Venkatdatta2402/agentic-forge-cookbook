@@ -1,0 +1,292 @@
+# A new dataset's description: copy to <key>.toml, fill in, delete what you don't use. Every key
+# any description uses is here (tests/test_check.py keeps it so), each marked:
+#   REQUIRED   the description won't load, or tests/test_check.py fails, without it
+#   OPTIONAL   leave it out when it doesn't apply; what happens then is said
+# Who reads it: "agents" = the lead's and analysts' instructions and tool descriptions (keep
+# them plain and free of any eval question's groups); "code" = the analyses, the release build,
+# never shown to an agent; "source" = only this dataset's source: its own module
+# (release/sources/<key>.py), or, with none, the generic source, which reads every "source" key
+# here (release/sources/generic.py). Worked examples: plfs.toml (annual and monthly tables,
+# settings), cpi.toml (one monthly table, two bases, a hierarchy, names conformed to PLFS's),
+# hces.toml (no module of its own: drafted by the importer, built by the generic source). Steps to
+# add a dataset: README.md here.
+
+# REQUIRED. The file's name without .toml, lower case; also its release file (data/release/<key>.duckdb)
+key = "example"
+# REQUIRED. The short name agents and the web page use ("PLFS", "CPI")
+name = "EXAMPLE"
+# REQUIRED. Who publishes it ("MoSPI"); several datasets' are said once
+publisher = "MoSPI"
+# REQUIRED (agents). What it is about, in a few words: "India's official consumer prices"
+subject = "India's official <topic>"
+# REQUIRED (agents). The dataset in one line: its indicators, how often, by what. The lead is told
+# the desk answers about this, and the dataset's tick-box is labelled with it (agents/choosing.py).
+# The tick-box sees this line, never the rows: name the categories people ask by ("by division
+# (food, housing and fuel...)", not "by division"); the importer's draft lists them
+holds = "<indicator> and <indicator>; <frequency> by <field>, <field> and <field>"
+# REQUIRED (agents). On every table's card: what a figure is, and not to add or average rows
+value_note = "a published <rate in % | index>; never add or average rows -- use the total rows"
+# REQUIRED (agents). What analysts can't give from it, beyond what no dataset gives
+cannot = "<what it doesn't publish>"
+# REQUIRED (agents). What a question's words are in its groups ("urban = towns and cities")
+groups_mean = "<field> <value> = <everyday words>; <what there is no figure for>"
+# REQUIRED (agents). What a correlation across groups describes: "<x> there", "<x> in them"
+describes = "<things> there"
+describes_in = "<things> in them"
+# OPTIONAL (agents). What a figure at every total is about; default "everyone" (CPI: "all items")
+everyone = "everyone"
+
+# REQUIRED. The web page's words (api/app.py fills the page from every dataset the release holds);
+# never shown to an agent
+[web]
+survey = "<the survey's or index's full name>"
+topic = "<topic>"                 # "... answers questions about <topic>"
+asks = "<what people ask about>"  # "ask about <asks>"
+questions = ["<a question the page offers>", "<another>"]       # at least one
+
+[source]
+# REQUIRED (code). The dataset's name at MoSPI's MCP server (get_data's dataset)
+mcp = "EXAMPLE"
+# REQUIRED (code). Filters MoSPI's get_data quietly defaults when left out: a request without
+# them is refused (release/mospi.py). [] when there are none
+required = []
+# REQUIRED (code). How far rounding alone can move a published figure (one decimal: 0.05). The
+# build stops when a total lies further than this outside its parts (release/store.py)
+rounding = 0.05
+# OPTIONAL (code). The dataset whose names this one's shared fields must use (CPI: "plfs"): a
+# value its release doesn't have stops the build; it is built after that one (scripts/release.py)
+conform_to = "plfs"
+# OPTIONAL (code, when the source checks its rows with release/cells.py). MoSPI's column -> ours,
+# and the columns read but not stored; any other column stops the build (a new shape)
+columns = { "<MoSPIColumn>" = "<field>" }
+other_columns = ["value", "unit", "indicator"]
+# OPTIONAL (source; the generic source reads these). MoSPI's unit -> ours: a row in a unit not its
+# indicator's stops the build (HCES: "Kg." is kg, "-" none)
+units = { "₹" = "₹", "%" = "%", "Kg." = "kg", "-" = "" }
+# OPTIONAL (source; generic). How MoSPI writes a figure it doesn't publish ("-"): not stored, counted
+# on the card. "nan" and an empty one always are
+blanks = ["-"]
+# OPTIONAL (source; generic). A group whose rows repeat another group's figures throughout (MoSPI's
+# rows mislabelled): the build stops on finding one until it is named here, with which is wrong
+# (check its figures against another table's), and drops it, said on the card. Keys: our table,
+# field and value names
+copies = [{ table = "<indicator>_<kind>", where = { "<field>" = "<value>" }, same_as = "<the group it repeats>", why = "<how it was told wrong>" }]
+# OPTIONAL (source; generic). A figure MoSPI writes as a number but doesn't publish, found by
+# reading the rows (a "0" while everything around it moves): not stored, said on the card, each
+# with why. A value of `where` may be a list. The build says when a named one is gone (corrected)
+not_published = [{ table = "<indicator>_<kind>", where = { "<field>" = "<value>", month = [6, 7] }, why = "<what shows it isn't a figure>" }]
+# OPTIONAL (source; generic). Rows of one code repeating a figure another code is the download for
+# (CPIALRL's group download, 1986-87 base, gives a general index of its own, differing from the
+# general download's): not used, said on the card. `base` optional; `where` on MoSPI's columns
+repeats = [{ code = 2, base = "<base>", where = { "<MoSPIColumn>" = "<value>" }, why = "<why the other code's is used>" }]
+# OPTIONAL (source; generic). Figures for which 0 is never a figure, only MoSPI's blank: a row's
+# 0 is not stored, nor the other figures of the same groups on that row (CPIALRL: an index of
+# 0.00 every month, its inflation "0" with it). Names from [source.figures] or "value"
+zero_is_blank = ["index"]
+# OPTIONAL (source; generic). MoSPI's filter naming the base, when it isn't "base_year" (CPIALRL:
+# "base_year_code"; MoSPI refuses the other)
+base_filter = "base_year_code"
+# OPTIONAL (source; generic). MoSPI's filter naming a kind of table, when one indicator comes in
+# several (its values: `frequencies` below); default "frequency"
+frequency_filter = "frequency_code"
+# OPTIONAL (source). Anything else only this source reads, beside the keys above. PLFS's: MoSPI's
+# frequency codes, the year type its July-June years need, and the indicator its daily check asks about
+frequencies = { annual = 1, monthly = 3 }
+year_types = { julyjune = 1 }
+# (PLFS's distribution of workers: the breakdown columns a download of one breakdown leaves empty or
+# "all"; a row giving another stops the build)
+breakdowns = ["<MoSPIColumn>"]
+probe = "<indicator key>"
+# (IIP: a row's `type` says which field its category is, sectoral or use-based: MoSPI's type -> our
+# field, "" for the whole index)
+types = { "<MoSPI's type>" = "<field>" }
+# (WPI: MoSPI's levels of a hierarchy -> our fields, when its names are another dataset's fields:
+# CPI already has `group` and `item`, and a field of two datasets must mean the same in both)
+levels = { "<MoSPI's level>" = "<field>" }
+# OPTIONAL (source; generic). A row carrying several figures in columns (CPIALRL: index_al,
+# index_rl, inflation_al, inflation_rl): each column -> the figure it is (`figure`, which each
+# indicator picks) and the group it is of, per field. The build turns each row into one row a
+# figure; a column not named here and not in `columns`/`other_columns` stops the build
+[source.figures]
+"<MoSPI's column>" = { figure = "<figure>", "<field>" = "<value>" }
+# OPTIONAL (source). This source's spelling -> ours, per field, so a value reads the same in
+# every dataset (the source module applies it)
+[source.conform.state]
+"<MoSPI's spelling>" = "<ours>"
+# OPTIONAL (code). Values of a conformed field only this dataset has, each with why
+[source.own_values.state]
+"<value>" = "<why only this dataset has it>"
+
+# REQUIRED, one or more. A table per frequency (analysis/periods.py): "annual" (calendar years,
+# time column "year"), "monthly" ("year", "month", "period"), "quarterly" ("year", "quarter"),
+# "julyjune" (years from July to June, "july_june", kept as written: "2023-24"), "fy" (April to
+# March, "fy") or "augjuly" (August to July, "aug_july": HCES's survey years). A year from another
+# month is one more line in analysis/periods.py
+[tables.monthly]
+# REQUIRED. The stored columns: time first (as above), settings, then the fields
+columns = ["year", "month", "period", "<setting>", "<field>"]
+# REQUIRED. Said on the table's card
+source = "MoSPI EXAMPLE, monthly"
+
+# OPTIONAL. Groups of indicators, when the dataset has many: inside a ticked dataset, a question
+# ticks groups, and the lead is shown those groups' profiles only (agents/choosing.py). Without
+# [groups] the dataset is one group. With them, every indicator names its `group`, and every
+# group has an indicator. Group what a question asks about together (PLFS: the labour force
+# rates; earnings; the distribution of workers), not one group per indicator
+[groups.example_group]
+name = "<a few words>"                       # labels its box: "<dataset>: <name>: <holds>"
+holds = "<what its indicators measure, in a line, naming the categories people ask by>"
+
+# REQUIRED, one or more. Its key is the table names' prefix (<key>_monthly), unique across datasets
+[indicators.example]
+# REQUIRED when the description has [groups]: the group it belongs to
+group = "example_group"
+# REQUIRED (source). The indicator's code at MoSPI; a list when its rows come in several codes
+# (CPIALRL: [1, 2], the general index and its groups): one download each, one table
+code = 1
+# OPTIONAL (source; generic). Which figure of a row it is, when the rows carry several ([source.figures])
+figure = "<figure>"
+# OPTIONAL (source; generic). The kind of split year a monthly row's year is written in, when it
+# isn't the calendar year (CPIALRL's 1986-87 base: "julyjune", "2019-2020 January" is January 2020)
+months_in = "julyjune"
+# OPTIONAL (source). Its code at MoSPI for a kind of year, when it differs from `code`, and the
+# filters a download of that kind needs (PLFS's job conditions: code 5 in July-June years; in
+# calendar years code 4's employee_contract breakdown)
+codes = { annual = 4 }
+filters = { annual = { employee_contract_code = "1,2,3,4" } }
+# OPTIONAL (source). The tables it has, when the dataset's indicators differ (PLFS: the rates
+# annual, julyjune and monthly; earnings annual and quarterly)
+tables = ["annual", "monthly"]
+# OPTIONAL (code). Its fields, when fewer than its table's columns (PLFS's earnings: state,
+# gender, sector): its tables' columns are then the time columns and these. Per kind of year when
+# they differ: fields = { annual = [...], julyjune = [...] }
+fields = ["<field>", "<field>"]
+# OPTIONAL (source). MoSPI's column -> ours for this indicator only, over [source] columns (PLFS's
+# enterprise type is the share in one table and the group a share is among in another)
+rename = { "<MoSPIColumn>" = "<field>" }
+# REQUIRED (agents). "%" for a rate, "" for an index, "₹" for an amount in rupees (written "₹19,300",
+# a difference "+₹1,200", never "points"), "₹ crore" for one in crores ("₹34,536,796 crore")
+unit = "%"
+# OPTIONAL (code). "amount" when its parts add up to its total (national accounts' GVA by
+# industry): the build checks the sum, not that a total lies between its parts, and a profile
+# lists no "gap from the total" (a part always lies below it). "rate" or "average" otherwise (the
+# default: a total between its parts)
+kind = "rate"
+# OPTIONAL (code). Fields whose total the source doesn't publish for it (national accounts' states:
+# no All India GSDP): its tables need no total row, and a request names a group or goes across them
+totals_not_published = ["state"]
+# OPTIONAL (agents). Its own line on its cards, when its figures are another kind than the
+# dataset's value_note says (PLFS's earnings: averages in rupees)
+value_note = "a published average in ₹; never add or average rows -- use the total rows"
+# OPTIONAL (agents). A line its cards and profiles must say ("workers counted by current weekly
+# status (CWS)")
+note = "<what every figure of it needs said>"
+# REQUIRED (agents). Its name, with its short form: "unemployment rate (UR)"
+name = "<indicator name> (<SHORT>)"
+# REQUIRED (agents). What it measures, in a line, in the official definition's words: a task's
+# tick-box is labelled with it (agents/choosing.py). Not a test task's wording
+means = "the % of <whom> who <what>"
+# REQUIRED (code). A regular expression of the words that name it in a task: what the analyst is
+# shown when the task's tick-box reply can't be read. Mind words inside others ("unemployed"
+# must not count as "employed")
+words = 'example|\bEX\b'
+# OPTIONAL (code). Its own rounding allowance, when it differs from the source's
+rounding = 0.05
+# OPTIONAL (agents, code). The list of items and weights it is measured on, when it has several
+base = "2024"
+# OPTIONAL (code). Another indicator's figure on another base: no tick-box of its own (it comes
+# with that one), and a period one lacks is named in the other
+same_as = "<indicator key>"
+# OPTIONAL (agents, code). A change of list inside the table: a result on both sides says so.
+# `says`: its own words that tell code a claim mentions it
+join = { at = "2025-01", note = "<what changed at that point and what it means for a change across it>", says = ["<word>"] }
+
+# OPTIONAL (code). Indicators computed from each other: a link between them is true by
+# definition, never a finding
+[[identities]]
+pairs = [["<indicator>", "<indicator>"]]
+because = "<how one is computed from the other>"
+
+# Dimensions: every stored field that isn't time. One with a `total` can be left out of a request
+# (it is at its total); one without is a setting, with a default and a role. A field another
+# dataset has must say the same `total`, `empty_is_total`, `role`, `default`, `plural` and
+# `across` (datasets.Catalog refuses otherwise).
+
+# A setting: OPTIONAL, any number
+[dimensions.example_setting]
+# REQUIRED for a setting. "measure" (its values are different measures, never mixed; a finding
+# is rechecked on the others) or "band" (its values overlap: never ranked against each other)
+role = "measure"
+# REQUIRED for a setting. The value used when a request names none
+default = "<value>"
+# REQUIRED for a setting (agents). Why it has no total, and why its values can't sit side by side
+no_total = "<why there is no total>"
+side_by_side = "<why they can't be compared>"
+# OPTIONAL (agents). A measure's values' names, said with figures
+names = { "<value>" = "<its name>" }
+# OPTIONAL (code). A band's default, shortened, in the profiles ("ages 15+ unless stated")
+short = "<short form>"
+# OPTIONAL (source). The field whose rows give no value of this setting (PLFS: education gives no age)
+missing_in = "<field>"
+
+# A field with a total: REQUIRED, one or more
+[dimensions.example_field]
+# REQUIRED. The value meaning every group ("All India", "person", "rural + urban", "all")
+total = "all"
+# OPTIONAL. An empty value in the source is the total
+empty_is_total = true
+# OPTIONAL. Its groups' plural: relate's points when they are this field's ("states")
+plural = "<plural>"
+# OPTIONAL, one field across every dataset that names one. relate's points when a call names
+# none (any field with 10+ groups, or the period, when it does)
+across = true
+# OPTIONAL. A far-off group may be a small, noisy sample: set apart as an outlier
+small_groups = true
+# OPTIONAL (code). Its parts add up to its total (HCES's cereals: rice + wheat + ... = all cereals),
+# though the indicator isn't an amount (its All India is an average of the states): this field is
+# checked by its sum, and a profile lists no gap from its total
+adds_up = true
+# OPTIONAL. A hierarchy: the level this one sits inside (an empty level is all of the one above)
+within = "<field>"
+# OPTIONAL (agents). A value that contains others, or overlaps them
+contains = { "<value>" = "<what it contains>" }
+
+[dimensions.example_share]
+# A share: its groups add to 100 (PLFS's workers by industry). No total (the source's "all" is 100
+# by definition: not stored) and no default: a request names a group, or goes across them. The
+# build checks the groups add to 100 in every group of the other fields.
+role = "share"
+# REQUIRED for a share (agents, on the card)
+no_total = "shares of workers adding to 100; name one or more, or compare across them"
+# OPTIONAL (code). Groups inside another, left out when the shares are added up (PLFS: own-account
+# workers and helpers, inside all self-employed; they needn't add up to it)
+parts_of = { "<value>" = ["<value inside it>", "<value inside it>"] }
+# OPTIONAL (code). Other words for a value, matched by code in tasks and requests; never shown to
+# an agent
+synonyms = { "<value>" = ["<other words>"] }
+
+# OPTIONAL. Gaps the profiles follow across the other fields and states
+[[contrasts]]
+field = "<field>"
+a = "<value>"
+b = "<value>"
+label = "<a> minus <b>"
+
+# REQUIRED (agents), every one. Examples in the instructions and tool descriptions, in this
+# dataset's groups, for a desk answering from it alone. Never an eval question's or span case's
+# groups or answers (evals/data/leak.json; tests/test_check.py)
+[examples]
+one_group = { "<field>" = "<value>", "<field2>" = "<value>" }
+by = "<field>"
+some_groups = { "<field>" = ["<value>", "<value>"] }
+several_groups = [{ "<field>" = "<value>" }, { "<field2>" = "<value>" }]
+group_in_list = { "<field>" = "<value>" }
+every_group = "by <field>"
+few_groups = "<value> and <value>"
+differ_groups = "<one group in one place, and another>"
+value_lists = '{"<field>": ["<value>", "<value>"], "period": ["<period>", "<period>"]}'
+compare_where = "<one group> only"
+gap = "`field` <field>, `a` <value>, `b` <value>"
+average_groups = "<two groups> don't average to <the total>"
+relate = "<x> (x_table <table>) and <y> (y_table <table>)"
+relate_by = "<field>"

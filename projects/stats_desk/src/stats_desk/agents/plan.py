@@ -37,7 +37,8 @@ class Plan(BaseModel):
     tasks: Annotated[list[str], Field(description=(
         "the tasks that need no other task's answer, at most 3, run now at the same time, one analyst each: each "
         "says what to find out, which indicator (unemployment, participation or worker population), and for "
-        "whom, naming groups as the profiles write them"))]
+        "whom, naming groups as the profiles write them. None, when the findings answer the question: the brief "
+        "is written next"))]
     later: Annotated[list[str], Field(default_factory=list, description=(
         "what you would check next depending on what the tasks find, each saying which answer it waits for"))]
 

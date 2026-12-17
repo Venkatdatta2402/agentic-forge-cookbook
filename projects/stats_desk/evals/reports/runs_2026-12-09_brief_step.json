@@ -1,0 +1,368 @@
+[
+ {
+  "id": "Q1",
+  "run": 1,
+  "question": "Why do young women in cities struggle to find work?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1",
+    "P3"
+   ],
+   "of": 3,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": 15,
+    "S2": 16
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 2,
+   "precision": 1.0,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 4": [
+     "UR: find unemployment rate for age 15-29, gender female, sector urban and compare to male same age/sector; note gap and change since previous year.",
+     "LFPR: find labour force participation rate for age 15-29, gender female, sector urban and compare to male same age/sector; note gap and change since previous year.",
+     "BYSTATUS: find share of workers by status (regular wage/salary, self‑employed, casual labour) for gender female, sector urban, age 15-29 if available else overall urban female; compare women's share of regular wage/salary to men's and note any large gaps."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 2,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "byenterprise_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "byenterprise_annual: say which enterprise (1.proprietary and partnership, 2.govt./local body/ public sector enterprises, 3.autonomous bodies, 4.public/ private limited company, 5.cooperative societies",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a3dff0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c8c171",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-dff950",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-1fb4e9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-0f2941",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-b9d939",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-f0c0f7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "gender": "male",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-fcc238",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-757ab7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "male",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-db4fc9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "gap",
+     "args": "{\"a\":\"female\",\"b\":\"male\",\"field\":\"gender\",\"table\":\"ur_annual\",\"where\":{\"age\":\"15-29 years\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "gap-afa26b",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"female\",\"b\":\"male\",\"field\":\"gender\",\"table\":\"lfpr_annual\",\"where\":{\"age\":\"15-29 years\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "gap-3dd822",
+     "said": null,
+     "covered": [
+      "S2"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 18,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "female",
+       "b": "male",
+       "field": "gender",
+       "table": "ur_annual",
+       "where": {
+        "age": "15-29 years",
+        "sector": "urban"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-41b887",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 20,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "female",
+       "b": "male",
+       "field": "gender",
+       "table": "lfpr_annual",
+       "where": {
+        "age": "15-29 years",
+        "sector": "urban"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-f048d3",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 35618,
+   "by agent": {
+    "datasets": 1407,
+    "groups": 571,
+    "task check: groups": 1275,
+    "lead": 7829,
+    "indicators": 1815,
+    "analyst": 20565,
+    "lead: brief": 2156
+   },
+   "model calls": 15,
+   "seconds": 95.2,
+   "waited": 129.4,
+   "cost if paid": 0.006356,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In 2025 the urban unemployment rate for women aged 15‑29 was 18.9% versus 11.8% for men, a gap of 7.1 points that widened by 0.3 points from 2024, while their labour‑force participation was only 23.2% compared with 60.9% for men, a gap of –37.7 points that narrowed slightly by 0.3 points from 2024. These figures show that young urban women have both a higher unemployment rate and a far lower participation rate than comparable men, indicating limited attachment to the labour force and greater difficulty securing work."
+ }
+]

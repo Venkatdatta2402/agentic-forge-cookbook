@@ -1,0 +1,82 @@
+{
+ "Q8#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "graduates 11.2% against 3.1% for everyone in 2025 (usual status), and above every lower education level; no cause read in, cannot-tell says the figures can't explain why. 'Yes.' answers the question as now worded (who is more often unemployed), not a cause"
+  },
+  "plan": {
+   "mark": "partly",
+   "why": "task 1 asks graduates against the rest, the key's step, but as one 'lower levels combined' figure that isn't published (the analyst gave each level and everyone instead); tasks 2 and 3 (change since 2024, the gap by state) go beyond the question, and the second ran out of budget: 39k of the run's 52k tokens went to analysts"
+  }
+ },
+ "Q9#1": {
+  "conclusion": {
+   "mark": "partly",
+   "why": "the answer has it: October 2026 food inflation 8.7% in villages against 8.19% in cities, and city inflation rose more since September (6.76 to 8.19 against 7.71 to 8.7: the gap narrowing from 0.95 to 0.51, in figures). But 'ruled out' then says food prices rising faster in villages 'is not supported', reading the rise in the inflation rate as the speed of price rise, so the brief contradicts its own answer; and 'food prices were higher in villages' says prices for inflation"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "food inflation in villages against cities, latest month, and how each moved: the key's two steps, nothing else"
+  }
+ },
+ "Q10#1": {
+  "conclusion": {
+   "mark": "partly",
+   "why": "food and non-alcoholic beverages rose most, 9.24% on a year earlier in October 2026, every other group ranked below it down to miscellaneous 3.19%; but no all-goods figure (general index 6.94%) to stand it against, though its result showed it and code's note pointed to it"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "one task: every item group's inflation for rural labourers, ranked: the key's step"
+  }
+ },
+ "Q12#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "capital goods output grew 10.4% in 2025-26 against 3.1% for consumer durables and 0.8% for non-durables, compared on growth (index levels given beside it), so capital goods faster; the 2022-23 base's figures, though the base isn't named. Leaves out all industry's 4.3%, which code's note pointed to"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "growth by use category, latest year and the one before: the key's step; the second task (the gap's change) a fair check. Its analyst took the gap from the old 2011-12 base's table, unasked; the brief didn't use it"
+  }
+ },
+ "Q13#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "per person a month in 2023-24, urban ₹6,996 against rural ₹4,122, ₹2,874 more, on MoSPI's headline (without imputation) series, said by code. Leaves out that the gap widened from ₹2,686 in 2022-23, though its second finding had it"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "urban against rural MPCE in 2023-24 and the gap's change since 2022-23: the key's two steps; the state extremes (task 3, asked again later) go beyond the question"
+  }
+ },
+ "Q14#1": {
+  "conclusion": {
+   "mark": "partly",
+   "why": "the fall and rebound right: real GDP -5.7% in 2020-21, 9.6% in 2021-22, then 7.6% and 9.1%, all on the 2011-12 base (said by code's line, not the answer). But it stops at 2023-24: nothing on 2024-25 or 2025-26, so no latest year (7.8% on the new 2022-23 base), and it never says the base changed"
+  },
+  "plan": {
+   "mark": "partly",
+   "why": "GDP and GVA growth 2020-21 to 2023-24 covers the key's first step, but no task asks for the years since or the latest on the new base (the key's second step); the activity-level task goes beyond the question"
+  }
+ },
+ "Q15#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "no, production has not slowed: over November 2025 to October 2026 industrial growth rose (+0.43 points a month, +4.7 in all) while wholesale inflation rose too (+1.26 a month, +13.85); cannot-tell says the two moving together shows no cause. Gives the changes, not the levels they run between (4.1% to 13.2%, 1.19% to 12.29%), so no key point is made"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "the trend of industrial growth and of wholesale inflation over the last year: the key's two steps; the correlation task (never came back) tests the premise's link, fair but extra"
+  }
+ },
+ "Q11#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "October 2026 wholesale inflation 9.24% for primary articles against 9.54% for manufactured products, manufactured 'slightly faster': the near-equality said. Nothing on a year earlier (primary articles then falling, -5.72%), which its second task asked for but never came back"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "both groups' latest inflation and its change from a year earlier, on the 2022-23 base only: the key's steps. Its second analyst ran the change on CPI's inflation table (rural against urban), a dataset the question didn't pick, and ran out of budget"
+  }
+ }
+}

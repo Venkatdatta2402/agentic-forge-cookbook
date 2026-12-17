@@ -1,4 +1,4 @@
-"""One set of checks for every store: the in-memory one the tests use, and Cosmos DB.
+"""One set of checks for every store: the in-memory one the tests use, the file one, and Cosmos DB.
 
 The Cosmos run needs a real account and is skipped unless STATS_DESK_COSMOS_TEST_URL is set:
 
@@ -14,15 +14,18 @@ import secrets
 
 import pytest
 
-from stats_desk.api.store import BLOCKS, BRIEFS, COUNTERS, LEASES, USAGE, CosmosStore, MemoryStore
+from stats_desk.api.store import BLOCKS, BRIEFS, COUNTERS, LEASES, USAGE, CosmosStore, FileStore, MemoryStore
 
 COSMOS = os.environ.get("STATS_DESK_COSMOS_TEST_URL")
 
 
-@pytest.fixture(params=["memory", "cosmos"])
-async def store(request):
+@pytest.fixture(params=["memory", "file", "cosmos"])
+async def store(request, tmp_path):
     if request.param == "memory":
         yield MemoryStore(), "t-"
+        return
+    if request.param == "file":
+        yield FileStore(tmp_path), "t-"
         return
     if not COSMOS:
         pytest.skip("set STATS_DESK_COSMOS_TEST_URL to run against Cosmos DB")
@@ -98,3 +101,23 @@ async def test_a_keys_tokens_add_up_even_when_written_at_once(store):
     await s.add_usage(p + "tokens", 50)
     assert await s.usage_24h(p + "tokens") == 450
     assert await s.usage_24h(p + "other") == 0
+
+
+async def test_the_file_store_keeps_briefs_and_counts_over_a_restart_but_not_leases(tmp_path):
+    s = FileStore(tmp_path)
+    doc = {"id": "b1", "question": "q", "created": "2026-12-09", "public": False, "record": '{"steps": []}'}
+    await s.save("b1", doc)
+    await s.set_public("b1", True)
+    await s.add("visitor", 3)
+    await s.block("spent-k", 600)
+    await s.add_usage("tokens-k", 120)
+    await s.claim("key", "q1")
+    again = FileStore(tmp_path)                        # the server restarted
+    assert await again.get("b1") == doc | {"public": True}
+    assert [d["id"] for d in await again.public()] == ["b1"]
+    assert await again.count("visitor") == 3 and await again.blocked("spent-k")
+    assert await again.usage_24h("tokens-k") == 120
+    assert await again.holder("key") is None          # a dead process's lease holds nothing
+    assert not list(tmp_path.rglob("*.tmp"))          # each write swapped in whole
+    with pytest.raises(ValueError):                    # an id is a name, never a path
+        await s.save("../elsewhere", doc)

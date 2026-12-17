@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from .. import config
 from . import events, llm, meter, trace
 from .tools import Registry, Result, invoke
 
@@ -137,7 +138,7 @@ def fitting(tools, args):
 class Think:
     def __init__(self, tools: Registry | None = None, model=None, max_tokens=800,
                  reasoning_effort=None, retries=4, shorten=(), keep_recent=2, require_tool=False, choose=None,
-                 when_stuck=None):
+                 when_stuck=None, more_tokens=()):
         """`require_tool`: every reply must call a tool (the API's tool_choice "required"), for
         agents that only ever finish by handing in a form: a live run lost its brief
         to a lead writing it as text three times.
@@ -150,7 +151,14 @@ class Think:
         tool_choice naming a function: the model generates a call to that tool and no other).
         For a workflow's fixed steps: the lead reads profiles, then plans, before it may hand in
         (span tests: where a profile already showed the answer, the lead wrote its
-        brief from it instead of planning in 8 of 12 runs, whatever its instructions said)."""
+        brief from it instead of planning in 8 of 12 runs, whatever its instructions said).
+
+        `more_tokens`: the allowances a step's tries go up to, in turn, after a try that gave
+        nothing usable (empty, cut off at its allowance, or refused by Groq), each no more than the
+        call has room for. A call's allowance is counted in its tokens a request whether it is
+        used or not: the lead's 1,500 (its longest reply in 310 calls: 548) left its list of
+        profiles ~850 tokens (2026-12-08); it asks for 500 and goes higher only when a try needs it."""
+        self.more_tokens = tuple(more_tokens)
         self.require_tool, self.choose, self.when_stuck = require_tool, choose, when_stuck
         self.tools = tools or Registry()
         self.model = model
@@ -195,11 +203,27 @@ class Think:
         message = str(getattr(error, "message", "") or error) + " " + str(llm._error_body(error).get("message", ""))
         wrote = (llm.failed_generation(error) or "").strip()
         if any(p in message for p in PROSE) and wrote:
-            return (f"You wrote this instead of calling a tool:\n{wrote[:800]}\n\n"
-                    + (self.when_stuck or f"Act on it now with one of your tools: {names}."))
+            return self._wrote_this(wrote)
         return ((llm.tool_call_failure(error) or "That request could not be processed.")
                 + f"\n\nYour tools are exactly: {names}. Call one of them by that name"
                 + ("." if self.require_tool else ", or answer in text."))
+
+    def _wrote_unseen(self, error, named):
+        """Groq refused a reply for calling no tool and kept none of it. Every one of the 20 in
+        the saved span runs (2026-11-21 to 12-07) came back this way, 17 right after a result,
+        where the next move is to hand in; told only "call one of your tools", the analyst ran
+        the same analysis again (stopped for repeating it) or failed every try in 18 of 21.
+        Asked again with no tool required (span L2 twice, 2026-12-07): it handed in with json
+        once, and once replied empty, then handed in; it wrote no text either time, so these are
+        not answers written as text, as first guessed."""
+        message = str(getattr(error, "message", "") or error) + " " + str(llm._error_body(error).get("message", ""))
+        return (self.require_tool and not named and PROSE[0] in message
+                and not (llm.failed_generation(error) or "").strip())
+
+    def _wrote_this(self, text):
+        names = ", ".join(f"`{n}`" for n in self.tools.names)
+        return (f"You wrote this instead of calling a tool:\n{text[:800]}\n\n"
+                + (self.when_stuck or f"Act on it now with one of your tools: {names}."))
 
     def _kwargs(self, with_tools=True):
         kwargs = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
@@ -235,7 +259,15 @@ class Think:
         # every try is paid in full, rejected or not: retries stop at the budget (span test: an
         # analyst's 4 rejected tries cost 17k tokens on a 12k budget)
         left, spent = (conversation.remaining_budget or {}).get("tokens"), 0
+        # the one try with no tool required, to see what an unseen reply wrote: False not yet,
+        # True this try, None spent
+        loose = False
+        allowance, higher = self.max_tokens, list(self.more_tokens)
         for attempt in range(self.retries):
+            # a try that loops again gave nothing usable (usable ones return)
+            if attempt and higher:
+                allowance = higher.pop(0)
+                trace.note("more tokens", allowance=allowance)
             if attempt and left is not None and spent >= left:
                 raise NoDecision("its token budget went on replies Groq rejected")
             # one attempt with the tool named: Groq checks the call after it is generated, so a
@@ -246,23 +278,38 @@ class Think:
                 kwargs = {**kwargs, "tool_choice": {"type": "function", "function": {"name": named}}}
             elif forced:
                 kwargs = self._kwargs()
-            spent += llm.estimate(messages, schemas)
+            estimated = llm.estimate(messages, schemas)
+            spent += estimated
+            sent = {k: v for k, v in kwargs.items() if k != "tool_choice"} if loose else kwargs
+            # a raised allowance only as far as the call has room for, never under the first
+            room = config.limits_for(self.model).per_request - estimated if self.model else allowance
             try:
                 reply = await llm.complete(self.model, messages, tools=schemas or None,
-                                           max_tokens=self.max_tokens, **kwargs)
+                                           max_tokens=max(self.max_tokens, min(allowance, room)), **sent)
             except llm.BadRequestError as e:
                 recovered = self._recover(e, named)
                 if recovered is not None:
                     return recovered
+                # once: the same conversation again with no tool required, so what it writes
+                # comes back to be handed back with the next move, as when Groq keeps it
+                if self._wrote_unseen(e, named) and loose is False:
+                    loose = True
+                    continue
+                loose = None if loose else loose        # a loose try spent is not given again
                 # Groq names what was wrong with a malformed call; hand exactly that back, once,
                 # on top of a clean context rather than a growing stack of failures
                 messages = [*base, {"role": "user", "content": self._rejected(e)
                                     + (f" Call `{named}` now." if named else "")}]
                 continue
+            was_loose, loose = loose, (None if loose else loose)
             if reply.tool_calls:
                 return {"role": "decision", "type": "tool_calls", "reasoning": reply.content or "",
                         "calls": [{"id": c.id, "name": c.name, "arguments": c.arguments}
                                   for c in reply.tool_calls]}
+            if was_loose and reply.content and reply.content.strip():
+                trace.note("wrote instead of a tool", text=reply.content.strip()[:1500])
+                messages = [*base, {"role": "user", "content": self._wrote_this(reply.content.strip())}]
+                continue
             if reply.content and reply.content.strip():
                 return {"role": "decision", "type": "respond", "content": reply.content.strip()}
             # gpt-oss can spend its whole output budget reasoning and return nothing
@@ -298,10 +345,12 @@ class Think:
 
 
 class Act:
-    def __init__(self, tools: Registry, timeout=60, max_result_tokens=1500):
+    def __init__(self, tools: Registry, timeout=60, max_result_tokens=1500, result_tokens=None):
+        """`result_tokens`: {tool: the tokens its result may take}, where not max_result_tokens."""
         self.tools = tools
         self.timeout = timeout
         self.max_result_tokens = max_result_tokens
+        self.result_tokens = dict(result_tokens or {})
 
     async def _one(self, call) -> Result:
         with trace.tool(call["name"], call["arguments"]) as observed:
@@ -320,7 +369,7 @@ class Act:
         if not isinstance(args, dict):
             return Result(name, "bad_arguments", "The arguments must be a JSON object.")
         return await invoke(self.tools[name], args, timeout=self.timeout,
-                            max_tokens=self.max_result_tokens)
+                            max_tokens=self.result_tokens.get(name, self.max_result_tokens))
 
     async def run(self, conversation):
         decision = pending_decision(conversation)

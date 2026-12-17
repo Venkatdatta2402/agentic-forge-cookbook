@@ -165,6 +165,759 @@ Still PLFS-shaped, for Phase 3 (a second dataset) to settle: exactly two setting
 an overlapping band (`role` in the file); one dimension to correlate across; rates in %; annual
 and monthly tables; MoSPI's own per-dataset selectors in `release/mospi.py`; the web page's text.
 
+**Phase 5: data of other shapes** (agreed 2026-11-30, not started). Phase 4's way of adding a
+dataset (`datasets/README.md`, `_template.toml`) fits data shaped like PLFS's and CPI's: rates
+or indices, annual, monthly or quarterly on calendar years, a handful of indicators. MoSPI has 33
+datasets (`list_datasets`, 2026-11-30); most are other shapes, and PLFS itself has 5 more
+indicators than we hold (annual 4: % distribution of workers by industry; 6-8: average
+earnings in Rs from regular wage, casual and self-employment, with quarters in agricultural
+years "2024-25"; quarterly 1-4: the bulletin's tables) and history before 2024.
+
+Order: PROBE FIRST, then build only what the probed shapes need. Each dataset (or family) is
+probed at MoSPI (`get_indicators`, `get_metadata`, a few `get_data` pages: columns, years,
+sizes, units) before any shared change is designed, and each shared piece is built with the
+first dataset that needs it, checked byte-identical for PLFS and CPI as in Phase 4 except
+where a change is meant. Suggested first: PLFS's own remaining indicators (they test kinds,
+agricultural years and quarterly tables on data already half-described), then the price
+indices (WPI, CPIALRL: closest to CPI), output indices (IIP, ISP, SPPI), NAS, the survey rounds;
+compilations (GENDER, ENVSTATS) last or never, if their figures are copies of other surveys'.
+
+The shared pieces, from MoSPI's own descriptions (not yet probed; confirm or drop after probing):
+1. **Indicator kind** (`kind`: rate, share, index, amount, count) in the description. The
+   totals check follows it (rates and averages: a total lies between its parts; shares: they
+   add to 100; amounts and counts: the parts sum to the total); so do the agents' rules (never
+   add rates; amounts can be added) and the analyses (a gap or correlation across states of an
+   amount mostly measures state size: per-head figures or a warning). PLFS's and CPI's say rate
+   or index: unchanged.
+2. **Financial and agricultural years** ("2024-25", month 1 = April or July) in
+   `analysis/periods.py`. Quarters are already there (Phase 4 step 1), never yet stored from
+   real data.
+3. **The lead budget check** (`tests/test_check.py`): budget the 3 largest datasets ticked, not
+   every one (measured 2026-11-30: 1 ticked ~6,600 tokens, 2: 7,114, 3: ~7,650, 4: ~8,200 of
+   8,000). A 4th ticked dataset is named to the lead without its profiles (the user's call to
+   confirm). Needed when a third dataset is added.
+4. **One profile-list line per shape**: tables sharing fields and periods listed as one line
+   naming their indicators, not a line each (~60-80 tokens a table; ASI's 57 indicators would be
+   ~3,500 alone and break a lead call with one dataset ticked). Decide: for every shape (PLFS's
+   three annual tables merge: their list changes, re-check with a lead span test), or only for
+   shapes of many tables (10+), leaving PLFS and CPI as they are. Needed with the first big
+   dataset (ASI, GENDER, ENVSTATS).
+5. **Field names that clash**: a field whose meaning differs from another dataset's gets its own
+   name (NAS's, ASI's, ISP's economic "sector" against PLFS's and CPI's rural/urban).
+6. **A generic source module** for a dataset with no quirks, driven by its description (which
+   jobs to fetch, MoSPI's columns to ours); PLFS and CPI keep theirs.
+7. **Copies of figures** across datasets (GENDER republishes PLFS's rates): a rule, e.g. the
+   original survey only.
+8. **Indicator text at scale** (~700 indicators need `name`, `means`, `words`): drafts written
+   by code from MoSPI's metadata, reviewed by the user.
+
+**PLFS probed 2026-11-30** (scratchpad phase5/probe_plfs*.py, raw answers in phase5/plfs/; no
+Groq tokens). Rows per year (we hold calendar 2024-25 of indicators 1-3, annual + monthly):
+
+| What | Years | Rows | Shape |
+|---|---|---|---|
+| 1-3 LFPR/WPR/UR, calendar | PLFS 2022, 2023 (not held) | 5,508 a year each | as held |
+| 1-3, agricultural years | 2017-18 to 2023-24 (Jul-Jun; needs `year_type_code=1`) | ~5,139 | breakdowns combined (religion x age x state...), unlike calendar's separate tables |
+| 4 distribution of workers, calendar | 2022-2025 | ~24k a year | shares (`all` = 100.0) by broad industry, status, enterprise type/size, industry section (22), NIC (758 codes, All India), NCO (188 codes, no names); `employee_contract` rows are % of regular employees, overlapping |
+| 4, agricultural years | 2017-18 to 2023-24 | ~13.8k | combined breakdowns |
+| 5 employment conditions (not in get_indicators) | agricultural years only; in calendar years the same figures are filed under 4 (`employee_contract`, 1,332 a year, by state) | 1,332 | % of regular employees with no written contract / no paid leave / no social security / none of the three: overlapping, not shares |
+| 6-8 earnings (Rs: salaried a month, casual a day, self-employed 30 days) | calendar 2022-25: one figure a year; agricultural: 4 quarters a year, no annual | 333 / 1,332 | state x gender x sector; averages (a total between its parts) |
+| quarterly bulletin 1-4 | 2018-2026, quarters "Jan-Mar" etc. | 621-1,863 | urban only to 2024, all sectors from 2025; 22 states; ages 15-29, 15+, all; no measure column (CWS, as the monthly) |
+
+All of it: ~416k rows, ~145 MB stored as today (~350 bytes a row; git compresses), ~4,200 pages
+of 100: an hour or two at MoSPI's pace. Most of indicator 4's rows are NIC/NCO detail.
+What the probe settles about the shared pieces: `kind` is needed (shares, Rs averages), and
+can differ inside one indicator (4's `employee_contract`); agricultural years are needed for
+the history before 2022 and for earnings' quarters; quarters labelled by months, inside an
+agricultural year; PLFS alone would grow from 6 tables to ~20, ~+1,100 tokens of profile list,
+which puts PLFS + CPI over a lead call's 8,000 (7,114 now): the profile list piece (4) is
+needed with PLFS's own tables, not only with a big dataset.
+
+**Indicator 4 by breakdown, calendar years** (probe part 3, 2026-11-30, phase5/plfs/kinds.json;
+PLFS 2025, rows with states): broad industry (primary/secondary/tertiary) 1,331, CWS; status
+(own-account, helper, regular, casual) 4,644; enterprise type (9) 2,997, PS+SS; industry section
+(21, A-T) 6,930; `employee_contract` 1,332, PS+SS (the job conditions, as above). The rest of
+the ~24k a year is NIC (758 codes) and NCO (177 codes) detail, All India only. One indicator
+mixes measures (CWS for some breakdowns, PS+SS for others).
+
+**Added section by section (user, 2026-11-30)**: a section (a `[groups]` group) comes in whole,
+every figure and breakdown it names, so its line of what it holds is true and no question lands
+on half of one. PLFS's, each complete over calendar 2022-2025: job rates (1-3: held, plus 2022-23);
+earnings (6-8, ~4k rows); job conditions (the `employee_contract` figures, ~5.3k rows); kinds
+of work (4's broad breakdowns above, ~64k rows). Detailed industries and occupations (NIC, NCO;
+All India only, NCO without names) would be a section of its own, later or never. Years are
+not sections: the agricultural-year series and the quarterly bulletin extend the sections
+above when they come.
+
+**The plan, revised after the probe (agreed 2026-11-30).** The goal stays every MoSPI dataset
+worth asking about; what doesn't scale is adding each by hand (days each, mostly mechanical:
+reading MoSPI, turning rows into tables). In order:
+1. **Two-level choosing** (first; needed even for PLFS's own new tables). The question ticks
+   datasets (as now); inside a ticked dataset of several indicator groups, it ticks groups
+   (`[groups]` in the description: a name and a line of what each holds; each indicator names
+   its `group`). The lead is told of the ticked groups' profiles only, so context no longer
+   grows with what the release holds, only with what a question needs. A dataset of one group
+   needs no second call. The per-task indicator call stays: its boxes come from the ticked
+   groups, not every indicator of a ticked dataset.
+2. **The engine pieces the probe confirmed**: indicator `kind`; agricultural/financial years;
+   quarters labelled by months; the lead budget check on the largest datasets/groups ticked.
+3. **A generic importer**: code drafts a dataset's description and tables from MoSPI's
+   metadata and a sample of rows (fields from columns, totals found in the data, kind from unit
+   and rows, year types from how years are written, `means` from MoSPI's definitions); a
+   dataset's quirks are a short override, not a module. The user reviews the draft, its
+   profiles and span cases. Proved first on PLFS's tables we don't hold and on WPI.
+4. **Waves, by what people ask**: jobs and prices (have); growth (NAS, IIP, ISP); wholesale and
+   rural prices (WPI, CPIALRL); living standards (HCES, NFHS, NSS78); education (UDISE, AISHE);
+   the rest, some never. A dataset not imported yet is said not to be covered.
+Step 1 BUILT 2026-11-30: `Dataset.groups` (from `[groups]`; none: the dataset is one group),
+`Words(datasets, indicators)` carries the ticked groups' indicators, `choosing.groups_for` (one
+call for every ticked dataset of several groups, the dataset call's rule; a misread gives every
+group), the lead's profile list, the per-task boxes (`within`) and the analysts' fallback tables
+drawn from those indicators. Byte-identical for PLFS and CPI (755 of 755: neither has groups).
+Tested on PLFS's description given two made-up groups (tests/test_choosing.py). Not yet live:
+no real description has groups until PLFS's new tables come; its groups' live check then.
+The per-task indicator call stays (asked by the user): the groups decide what the lead can plan
+with, for the whole question; a task's boxes narrow one analyst's tables list, which is in its
+context on every call (~3-7 a task). With PLFS's tables at ~20, a ticked group of ~12 tables
+against a task's ~2-3 indicators is ~700 tokens on each of those calls, against one ~500-token
+call. Its boxes are now the ticked groups' indicators only, so they stay few in a big dataset.
+
+**July-June years BUILT 2026-12-01** (step 2's first piece, chosen first by the user so that
+each PLFS section comes in with all its years at once). A year from July to June is a frequency
+of its own (`periods.JULY_JUNE`: tables `<indicator>_julyjune`, time column `july_june`, periods
+"2023-24" as MoSPI and readers write them, a "July-June year" in sentences). Decided:
+- **Its own series, never lined up with a calendar year.** It overlaps two calendar years, so
+  join on year or period refuses a calendar table beside a July-June one, saying how each one's
+  years run. Relate over time already refused different frequencies. Profiles correlate across
+  states only tables of the same kind of year (otherwise "UR and UR" would pair PLFS 2025 with
+  2023-24).
+- **Read as people write it**: "2023-2024" and "2023/24" are 2023-24; "2023" alone is refused,
+  with the years stored (it could be 2022-23 or 2023-24). A task's words "2022-23", "July to
+  June" and "agricultural year" route it to the July-June table, before months or years.
+- **Shape**: a split year's second year follows its first, so "2025-10" stays a month. Left
+  open (periods.py's docstring): a split year from 2000-01 to 2011-12 reads like a month (NAS
+  starts at 2011-12). When a dataset has such years, code holding a table must ask its frequency.
+- **PLFS's source**: MoSPI lists both kinds of year in one list ("PLFS 2025", "2023-24"), told
+  apart by shape. A July-June download carries `year_type_code=1` ([source] `year_types`). The
+  first download (`jobs`) takes every July-June year. The daily check looks for a newer one only
+  once one is kept, so it never starts the ~38 MB download by itself. No July-June table is
+  built until one is downloaded.
+- **Checked**: byte-identical for PLFS and CPI (755 of 755; only the build date differs);
+  tests/test_julyjune.py on a real slice (UR, 2020-21 to 2023-24, every state, both measures,
+  ages 15+: 2,658 rows, totals between parts). 260 passed.
+- **Step 8 revised**: the template lists `julyjune` and `year_types`. The README says how a
+  non-January year is described, that a series' daily check starts only once some of it is
+  kept, to size and agree a download before fetching it, and that a new shape gets its own test
+  file on a real slice.
+**A figure in two kinds of year: one rule for every tool (agreed with the user, 2026-12-01).**
+Calendar and July-June years of one figure are two series that overlap in time, never one line.
+CPI's price index is one line across its base change only because MoSPI published that joined
+series itself (its back series). PLFS publishes no joined series, and joining calendar and
+July-June years would count six months twice at uneven spacing. The rule (analyses.py,
+`in_series`, which the server and code's rechecks run every call through, beside `nearest`):
+- **A. A named period goes to the series it is written in.** "2022-23" asked of ur_annual is
+  answered from ur_julyjune, with a note under the result's id; "2025" asked of ur_julyjune
+  goes to ur_annual. That covers change asked for an older period than the newest series holds.
+  A year neither holds as written, which two July-June years overlap ("2022"), is refused,
+  naming both, by `Table.no_period`: code can't choose. Periods of both kinds in one call are
+  refused. (For one moment, rule D below answers instead.)
+- **B. One moment, no period named** (value, compare, gap, drill, change, relate across
+  states): the table asked, at its latest. The newest series is the calendar one, and the
+  release line says what each covers. No code.
+- **C. Over all of time** (series, trend, with no start, end or period): each series apart,
+  one after the other; trend then says whether they agree, on the total or group by group. A
+  series too short for a line is said so ("not compared: only ur_julyjune has a line").
+- **Routing** (`lead.tables_of_task`, user's correction): words for years, written either way
+  ("2019", "2022-23", "annual"), give a task every kind of year's tables, since a calendar year
+  lies in two July-June years. Words naming the kind ("July to June", "agricultural year") give
+  that kind alone.
+- **Told to agents** only when a release holds such a figure: series' and trend's descriptions
+  are filled from the release (`told_of_series`), word for word as before otherwise. An answer
+  citing both series also gets the note code already writes when figures mix frequencies
+  (lead.figures_from).
+- **Unchanged:** average (always one stretch, so one series); join (already refuses lining the
+  two up); relate over time (already refuses two frequencies).
+Tested in tests/test_julyjune.py on the real slice, and on stand-in calendar years that agree
+and that differ. Byte-identical 755/755.
+
+**Years asked in a kind not published: rules D and E (user, 2026-12-02).** Before, "2023-24"
+asked of a calendar table was refused (once quietly read as 2023), and so was "2023" asked of a
+table kept only in April-March years (GDP). The user asked for an answer instead, the years of
+the published kind, and no average of them. The average was checked against figures PLFS
+publishes all three of: women's participation was 41.3% in 2023 and 40.3% in 2024, but 41.7% in
+July-June 2023-24, outside both (likewise everyone's participation, the worker ratio and women's
+unemployment).
+- **Which kind a year is.** "2023-24" is written alike by July-June and April-March years, so
+  unemployment for FY 2023-24 was answered with PLFS's July-June 2023-24 (sharing 9 of its
+  months), unsaid, and GDP for an agricultural year with the financial year. Now:
+  - A period can name its kind: "FY 2023-24", "FY24" (ending 2024), "April-March 2023-24",
+    "July-June 2023-24", "agricultural year 2023-24" (`periods.read`). A table refuses a kind
+    not its own, saying so (and "FY 2023-24" no longer comes out as "no period FY 2").
+  - Code writes the kind the words name into each analyst call (`analyst.in_kind`,
+    `periods.tag`, `periods.words_kind`): the task's words first, else the question's; none
+    when they name both. Monthly and quarterly tables' periods are left alone.
+  - A bare split year is the figure's own split kind (PLFS's July to June); on a figure with
+    none (PLFS earnings, calendar only), unknown, and the note says the question doesn't say.
+  - FINANCIAL's words now also take "April to March" (as JULY_JUNE's take "July to June").
+- **D. One moment** (value, compare, gap, drill, change; relate, x and y apart): a year no series
+  publishes as asked gets the years sharing the most months with it, each its own result, with
+  the months each shares. When a series' nearest published year shares fewer months than
+  another's, it is named, not given. Unknown kind: both calendar years it overlaps. Examples:
+  - unemployment 2024-25 (July-June years stop at 2023-24): calendar 2024 and 2025, 6 months each;
+  - unemployment FY 2023-24: calendar 2023 and July-June 2023-24, 9 months each;
+  - unemployment FY 2024-25: calendar 2024 (9); July-June 2023-24 shares 3, named, not given;
+  - GDP 2023: financial 2023-24 (9; 2022-23 shares 3); GDP agricultural 2023-24: FY 2023-24 (9).
+  
+  Notes under the id: what isn't published with each series' years; the years given and months
+  shared; that none is the figure asked, nor an average of them. Nothing overlapping published:
+  refused as before.
+- **E. Years of two kinds in one call, never mixed: side by side** (the user's point: rule C and
+  join already do this). A list of years (value): each from its own series, "no difference is
+  taken across them". A trend or average from one kind to the other, or in a kind the figure
+  isn't published in (GDP "2015" to "2024"): each series over its own years wholly inside the
+  stretch's months, one after the other; trend then says whether they agree. This replaces the
+  "years of two kinds" refusal, which stays only for lists of custom groups.
+- **Still refused:** a stretch in the kind published but from a year that series lacks (named:
+  the other series' overlapping years); relate over time and join lining up across kinds (one
+  can't be lined up with the other). Monthly and quarterly tables are untouched (a financial year
+  of monthly prices is a separate question). A D or E result's recheck is refused, so its
+  finding isn't rechecked.
+- **Wording:** a calendar table's refusal of "2023-24" called it "a July-June year"; it now says
+  "a split year (July to June or April to March)".
+- **Where:** analyses.py `in_series` runs `_one_moment` (D), `_stretches` and `_listed_years` (E),
+  then rules A-C (`_in_series`); `_resolve`, `_side_by_side`. periods.py: `read`, `words_kind`,
+  `tag`, `overlapping` (months shared), `inside`, `months_text`.
+- Tests: test_julyjune (D every analysis, a named FY, E), test_nas (GDP 2024, an agricultural
+  year, a calendar stretch), test_earnings (unknown kind, FY), test_periods (reading, tagging,
+  months shared). 308 passed. Not live-checked: whether the lead's tasks keep the question's
+  "FY" words is untested with a model (the question's words are the fallback either way).
+
+**PLFS sections added 2026-12-01** (user: in order of what people ask; whole sections, every year):
+- **Job rates, every year.** LFPR, WPR and UR: calendar 2022-2025 (the build keeps every
+  calendar year now) and July-June 2017-18 to 2023-24. 27 downloads, ~141k rows. The
+  age-band rule for education's rows is checked in every year (one band in all, or the build
+  stops). The totals check stopped the first build on one figure: LFPR 0.0 for Chandigarh's
+  rural men not literate, 2022-23, whose own totals were 27.6 (all genders) and 71.5 (rural +
+  urban). That is a group with no one in the sample. A 0.0 that its own totals contradict is
+  dropped and said on the card (`plfs.unsampled`); a 0.0 its totals allow stays. July-June
+  years list 39 states (Dadra & Nagar Haveli and Daman & Diu apart before 2020).
+- **Earnings** (`salary`, `casualwage`, `selfemployed`, group `earnings`). Averages in rupees,
+  by state, gender and sector; workers counted by current weekly status. Calendar years give
+  one figure a year (`*_annual`). July-June years give quarters only, stored as calendar
+  quarters 2017-Q3 to 2024-Q2 (`*_quarterly`; `JULY_JUNE.quarter_in`). The kind-of-figure
+  piece: `Table.fmt/val/diff/per/scatter` write an amount "₹19,300", a difference "+₹1,200",
+  never "points", everywhere: analyses, profiles, `Spread.text`, `against_history`, relate's
+  pairs. The number check reads "₹19,300" as one number. The recheck reader finds a rupee gap.
+  The lead's units line lists "₹ for an amount in rupees". Rates and indexes byte-identical
+  (729 of 729 agent-facing entries on the committed release).
+- **Job conditions** (`conditions`, group `conditions`). The % of regular employees with no
+  written contract, no paid leave, no social security, or none of the three. MoSPI code 5 in
+  July-June years, code 4's `employee_contract` breakdown in calendar years (`codes`,
+  `filters`). Its four conditions overlap, so `condition` is a band (default: no written
+  contract), never ranked. Annual and July-June: the two-series rule applies.
+- **Shared changes on the way:**
+  - PLFS's source keys downloads by our indicator (one MoSPI code can hold two of ours), with
+    the same files and an identical fingerprint after the change.
+  - Each indicator says its `tables`, `fields`, `value_note`, `note`.
+  - A July-June year asked of a calendar table is refused, never read as its first year
+    (earnings have quarters, not July-June years, so the two-series rule didn't step in).
+  - The lead's profile list no longer assumes every table has a measure: an earnings line
+    crashed it.
+  - PLFS has its first real groups (rates, earnings, conditions), so a PLFS question makes one
+    more small call (~340 tokens) when it ticks groups.
+- **Size:** data/raw/plfs from 12 to 83 downloads, 75.7 MB.
+- **Not live-checked:** no model tokens spent today. The group tick, the indicator boxes for the
+  new indicators and rupee answers want span cases and an evals/choosing run.
+- **Budget:** the old check measured a lead call with every dataset and group ticked: 7,838 of
+  8,000 (7,114 before today), as if Kinds of work could not come in. But a question ticks only
+  what it needs (user: "we have choosing exactly to avoid that"). Measured on the real release:
+  a jobs question 5,479 tokens, pay 5,490, all of PLFS 6,259, jobs and prices 7,445. Everything
+  is ticked only when the tick-box reply can't be read (the fallback shows all, so nothing is
+  wrongly hidden) or a question asks about everything. With 30-odd datasets that can never
+  fit, so the check, not the design, was out of date.
+
+**The lead call fits by construction (BUILT 2026-12-01, agreed with the user).** The profile
+list takes the room the rest of the call leaves: the model's tokens a request less the
+instructions, tools, question, the rest of the context, two profiles read and the reply
+(`lead.list_room`). When it would not fit, it describes what fits, taking the groups in turn
+(each group's first profile, then each one's second, in the description's indicator order),
+and names the rest in one line; the lead can read any of them by name (`lead.profile_list`).
+A list that fits is byte-identical to before. `tests/test_check.py` now checks: every profile
+at most `lead.PROFILE_READ` (1,700; the largest is CPI's price index, 1,628); a lead call fits
+8,000 for everything ticked, each dataset and each group; and one group (or a dataset without
+groups) is listed whole. On the real release, with everything ticked, 17 of 21 profiles keep
+their line and 4 are named only; every group alone and each dataset whole fit with nothing left out.
+Tests: 272 passed.
+
+**Kinds of work, added 2026-12-01** (group `work`; user chose: every labelled figure, both kinds
+of year). MoSPI's indicator 4, the distribution of workers, one breakdown a download. Six
+indicators, each a share of workers in %:
+- **`byindustry`**: primary, secondary, tertiary (CWS). Both kinds of year.
+- **`bystatus`**: own-account and employers, helpers, all self-employed, regular, casual.
+  - Calendar years: CWS and PS+SS by state, and PS+SS by 11 industry groups for All India.
+  - July-June years: for All India on CWS only; states on both.
+- **`byenterprise`**: enterprise type. Calendar years only.
+- **`bysize`**: enterprise size, among each enterprise type. July-June years only, All India.
+- **`bysection`**: the 21 NIC sections. Both kinds of year.
+- **`byoccupation`**: the NCO divisions. July-June years only, All India.
+
+Size: 52 downloads, ~107k rows, 68 MB (data/raw/plfs is now 144 MB).
+
+- **Unlabelled rows.** In every July-June year, MoSPI gives status in employment for All India
+  on usual status 12 times over, with the industry left blank. All 3,780 such figures are
+  dropped (`clean_shares`) and the card says so. Nothing is guessed from the order.
+- **Shares, a new shape** (shared code):
+  - **Description:** a field with `role = "share"` has no total and no default. MoSPI's "all"
+    (100 by definition) isn't stored.
+  - **Analyses:** no change was needed. A request that doesn't name a group is refused, listing
+    them (`Table.settings`, as for any field without a total or default). Compare, relate and
+    the others go across it as any field. Shares aren't settings, so the lead's checks treat
+    their groups as groups.
+  - **Build check** (`cells.verify_shares`): in every group of the other fields, the parts add
+    to 100 within each part's rounding. Groups inside another (`parts_of`) are left out. On
+    CWS, own-account workers and helpers add to 54.0 against all self-employed's 55.2; all
+    self-employed, regular and casual make 100. A group lacking a part MoSPI didn't publish is
+    named on the card, never filled in.
+  - **Profiles** (`build._share_profile`): the whole split at the totals, on a measure that has
+    it, and each group's change since the previous year. Then the most striking results, each
+    naming its group. No correlations across states: a share is one part of a split.
+- **Between-parts check: rounding on both sides** (`cells.verify_totals`). A total and its parts
+  are each rounded, so the tolerance is now twice `rounding` (Lakshadweep's women: 57.8 rural,
+  57.8 urban, 57.7 in all, 2024). Nothing that passed before changes.
+- **Published slips, each dropped and named on its card:**
+  - groups with every share 0.0 (Chandigarh's rural people, 2024-25);
+  - figures contradicting each other beyond rounding, at most 5 groups a table, else the build
+    stops (`plfs.contradicted`): Jammu & Kashmir urban 2025, "others" and two NIC sections.
+- **MoSPI's spellings tidied in these tables only:** "total ", doubled spaces, "49-53(
+  transport)", "employer's" sent as an unreadable character, and a ";" inside a section's
+  name (the tables list puts "; " between values that have commas).
+- **Checked:**
+  - All 17 existing PLFS tables, cards and profiles are identical to the release before.
+  - New profiles run 537-884 tokens.
+  - A question ticking `work` alone is 7,278 tokens, its list whole. All of PLFS ticked at
+    once is shortened (fits by construction).
+  - tests/test_kinds.py (11 tests, on fixtures/plfs_kinds_all_india.json); 283 passed.
+- **Not live-checked:** no span cases yet for these tables; the group tick and indicator boxes
+  for them are untested with a model.
+
+**Periods read by the table, not the shape (2026-12-01, user: "fix the periods clash first").**
+"2011-12" is both December 2011 and a split year. The series, trend, streak and
+missing-periods helpers now take the table's frequency (`compute.streak(values, freq)`,
+`trend_line`, `periods.missing`). The brief check reads a skipped period's frequency from its
+result's table (`periods.of_name`, `lead.month_name(period, freq)`). Shape alone (`periods.of`)
+is left for text with no table behind it. Both releases byte-identical.
+
+**National accounts (NAS) added 2026-12-01** (user chose: all of it, i.e. GDP and growth, by
+industry, spending, income and saving, states; the latest estimate of each year; the two bases as
+two series, newest by default). 97 downloads, ~35k rows, 12 MB; 79 tables.
+- **What MoSPI holds** (probed: scratchpad phase5/nas):
+  - 33 indicators, years April to March ("2025-26"), annual and quarterly (national only).
+  - Each row carries current and constant prices.
+  - Two bases that disagree for the same years: 2022-23 (2022-23 on) and 2011-12 (2011-12 on,
+    plus MoSPI's back series from 1950-51).
+  - Several estimates a year. States are on the 2011-12 base only, annual, with no All India row.
+- **Description** (`datasets/nas.toml`):
+  - One indicator a base: `gdp` and `gdp2011` (`same_as`, `base`), with the back series as a
+    `join` at 2011-12.
+  - `prices` is a measure: constant (the default) or current.
+  - Fields `activity` (industry) > `sub_activity`, `institutional_sector`, `state` (conformed
+    with PLFS).
+  - Six groups, so each lists whole in a lead call.
+- **New shared pieces:**
+  - The financial year (`periods.FINANCIAL`, tables `<key>_fy`); its quarters stored as calendar
+    quarters (`quarter_of`).
+  - `"₹ crore"` (`Table.money` and its formatters).
+  - Amounts (`kind = "amount"`, `cells.verify_sums`): parts add up to the total, a grouping's
+    parts counted only where the grouping isn't there. The back series isn't sum-checked
+    (carried over figure by figure: agriculture 1974-75, parts 546,806, total 492,879). The
+    tolerance is rounding or 0.01% of the total (MoSPI's own sums are 3-7 crore off on ~13
+    million).
+  - A total not published (`totals_not_published`; `Table.required`): a request names a state or
+    goes across them; compare, relate and change write no total line (`_has_total`).
+  - Profiles split by a required field (`_share_profile`, now any required field): states listed
+    with their change since last year and their correlations; amounts list no gap from the total.
+  - A grouping is ranked when its parts aren't in the table (`data.contains_others`): GVA growth's
+    "Trade, Hotels, Transport..." was left unranked though its parts weren't published apart.
+  - The lead's list, when even the names of what's left out don't fit (three datasets, ~110
+    profiles with everything ticked): it names them by table, else by group. The profile tool
+    takes a table's name for its latest profile.
+  - `across_join` reads split years ("1950-51") as well as months.
+- **Source** (`release/sources/nas.py`):
+  - One estimate a year: the latest that has the year's total and gives each figure one value.
+    GVA growth 2012-13 and 2013-14 (old base) aren't stored, because MoSPI's only estimate gives
+    14 and 26 figures several values (crops 2013-14: 4.2, 5.3, 5.4).
+  - ₹ lakh is stored as ₹ crore. Copies a rounding apart are one figure (the back series gives
+    GVA's total twice).
+  - "1999-2000" is read as 1999-00; a GDI row with the year "1999" is dropped.
+  - The daily check compares GDP's rows on each base and GSDP's, since MoSPI revises the 2022-23
+    base in place; a change fetches that base again.
+- **Other datasets:**
+  - PLFS's monthly measure is now worked out from its own measures (it tried NAS's "constant").
+  - CPI's example state is now Rajasthan, not Gujarat, an answer to a NAS span case.
+  - Everything else PLFS's and CPI's agents are told is identical, and so are their cards and
+    profiles.
+- **Checked:**
+  - tests/test_nas.py (9 tests, on fixtures/nas_slice.json); 303 passed.
+  - Span cases N1-N3 written, not run.
+  - Lead call per NAS group: 7,124-7,917 of 8,000.
+- **Not live-checked.**
+
+**Industrial production (IIP) and wholesale prices (WPI) added 2026-12-02** (user chose: IIP whole;
+WPI down to its 953 commodities; WPI inflation worked out from the index and said so; the 2022-23
+and 2011-12 bases as two series, newest by default; older bases later). Described by hand (no
+importer yet). IIP 4 downloads, 7,984 rows, 1.6 MB, 8 tables; WPI 19 downloads, 195,752 rows, 53 MB,
+4 tables.
+- **What MoSPI holds** (probed: scratchpad phase5/iip_wpi; every probed row read first):
+  - IIP: index and growth rate a row, monthly and in April-March years. 2022-23 base from April
+    2023 (43 lines), 2011-12 base April 2012 to March 2026 (33). `get_metadata`'s parameters omit
+    the 2022-23 base, which works. A row's `type` says whether its category is a sector (with
+    an industry inside it) or a use; the two splits of the general index are never crossed.
+  - WPI: an index only, monthly, All India; no inflation rate published. 2022-23 base from April
+    2023, 2011-12 base April 2012 to April 2026. Five levels, most commodities skipping the fourth;
+    the 2011-12 base names its levels otherwise and writes sentence case; a "Food Index" overlaps
+    two major groups; seasonal fruit and vegetables have months with no index (160 on the newer base).
+- **Description:** `datasets/iip.toml` (fields `branch` > `sub_branch`, and `use_category`, each
+  totalled at "General"); `datasets/wpi.toml` (`major_group` > `commodity_group` > `sub_group` >
+  `sub_sub_group` > `commodity`; `[source] levels` maps MoSPI's group and item, since CPI has a
+  `group` and an `item` of its own). No `[groups]`: each lists whole in a lead call (IIP 7,388,
+  WPI 6,957 of 8,000).
+- **Inflation worked out** (`wpi.inflation`): index / the same month a year earlier, to two
+  decimals, where both are published; its cards and profiles say so, and that the index is the
+  revised one (2025: 2 of 5 months equal to the headline remembered, 3 off by 0.06-0.19). Every
+  total of it lies between its parts at a 0.15 allowance (3,689/3,689 commodity groups, newer base).
+- **New shared pieces:**
+  - `Catalog` refuses two datasets describing a field's `within` differently. Before, WPI's group
+    inside its major group would quietly have taken CPI's group out of its division.
+  - A hierarchy's named value finds its parents from its own row (`Table.parents_of`), not level
+    by level, so a skipped level works (WPI's milk under its sub-group). CPI's answers are the same.
+  - The store refuses a figure that isn't a number, and a table with no rows. This found a bug from
+    2026-12-01: MoSPI writes "nan" for national accounts' constant prices of disposable income,
+    saving and transfers (2011-12 base), stored as 41 NaN figures; three NAS profiles headlined
+    "₹nan crore". Now not stored: those tables hold current prices only.
+- **Daily checks:** IIP compares the newer base's monthly rows (MoSPI replaces a quick estimate in
+  place); WPI counts the newest year's rows and, with a new month, fetches that year and the one
+  before (MoSPI revises a month two months on). The 2011-12 bases have ended.
+- **Checked:** every IIP and WPI total between its parts (e.g. WPI 2011-12 base, 20,111/20,111
+  commodity groups); profiles 213-1,020 tokens. PLFS's and CPI's releases identical to the
+  morning's; NAS's too, but for the NaN rows dropped. What PLFS, CPI and NAS agents are told:
+  identical (20/20 each). tests/test_iip.py (6), tests/test_wpi.py (7); 340 passed.
+- **Span cases** P1-P2 (IIP), W1-W2 (WPI); pick cases IP1, WP1; indicator cases N9-N12. Not run.
+- **Not live-checked.**
+- **Not taken:** the profile of a hierarchy skips its middle levels (CPI's rule), so WPI's profile
+  goes from major group to commodity; analysts still compare by `commodity_group`.
+
+**The importer, first part: drafting a description (BUILT 2026-12-03, user: "start the importer,
+test it on IIP and WPI first").** `release/importer.py`, `scripts/import_dataset.py`:
+- `probe <MCP>` (live, MoSPI only): the listing, `get_indicators`, `get_metadata`, and one whole
+  period of rows per base and frequency (the newest), saved as `data/probes/<key>.json`.
+- `draft <key>`: the description as `data/drafts/<key>.toml`, each `REVIEW` and a list of what a
+  person decides; beside a hand-written description, every structural fact compared.
+- Worked out from the rows, never from MoSPI's prose alone: required filters (MoSPI's required,
+  plus base and frequency whenever there are several); bases (listed anywhere: IIP's parameters
+  omit the 2022-23 base it serves); kinds of table; figures (all-number columns), their units
+  (from their names) and rounding (from their decimals); a split column (IIP's `type`: a field per
+  split, each totalled at the whole); a hierarchy (each column inside the last earlier one giving
+  each value one parent, an empty one counting: a skipped level); the top total (the childless
+  value named as the dataset, or General/All/Total/Overall); groupings (a value whose name is a
+  whole-word part of two siblings' with the same parents; a childless top value); older bases'
+  column names and the total's spelling; field names another dataset has; rows with no figure; an
+  index with no rate.
+- **Against the hand-written descriptions:** IIP 24 of 24 facts, WPI 32 of 32, from the saved
+  probes and again from a live probe (all four bases). Only the field names differ (a person's).
+  A first run had WPI 30 of 32: commodities without a sub-sub-group were taken as siblings across
+  every sub-group, and "Wine" matched "Twines": siblings now share every level above, and names
+  match as words.
+- **What this does not show:** the rules were written while reading these two, so matching them
+  shows the drafter does what they needed, not that it generalises. The test of that is a dataset
+  drafted before anyone describes it by hand.
+- tests/test_importer.py (8); 348 passed.
+
+**The importer learns indicator codes (2026-12-03, user: "teach it indicator codes").** Most of
+MoSPI's datasets list indicators by code (PLFS, NAS, HCES...). Probed first: `get_indicators`
+across 12 of them keeps the list in six places (a list under `data`, `data.indicator`,
+`indicators`, PLFS's `indicators_by_frequency` grouped by frequency code), its names under
+`name`, `description` or `label`; a coded dataset's `get_metadata` refuses without a code.
+- **Probe:** per indicator, its metadata; every base and frequency (other selectors at their
+  first value, said); each kind of year the metadata lists (PLFS's agricultural years, and the
+  quarters of its earnings inside them, appear only with `year_type_code`); each breakdown a
+  request left empty in every row, asked again with every code the metadata lists for it (PLFS's
+  distribution of workers). The latest period's rows, or all when there are few.
+- **Draft:** per indicator, its unit from the rows (₹ crore; ₹ lakh to convert; "-" none) or its
+  name ("in per cent", "Rs."); its fields; kinds of table (a split year is July-June when its rows
+  say agriculture year, April-March when they say financial or MoSPI's text names only that, else
+  April-March to check); its rounding where it differs. Two figures a row sharing a word
+  (current_price, constant_price) are one measure; a column blank throughout beside them is that
+  measure published once. A field's total found among its values, or said to be missing. Codes
+  MoSPI's notes name that its list lacks (PLFS's 5). Each review point said once, naming its
+  indicators.
+- **Against the hand-written** (`compare_coded`, code by code: unit, kinds of table, fields read
+  through the hand-written's renames, bases; a third answer where MoSPI publishes more than was
+  taken): NAS 135 of 135. PLFS 25 of 31, and 5 where MoSPI publishes more (its quarterly bulletin,
+  NIC detail: not taken, a choice); the one miss is code 5, absent from MoSPI's list, named from
+  its notes. IIP and WPI still 24/24 and 32/32.
+- **First drafted cold: HCES** (household spending). Units right (₹, %, none for the Gini), a
+  breakdown each, rounding per indicator. For review: rural and urban with no combined figure, an
+  imputation setting (with/without), item categories with no total, kilograms (a unit the desk
+  can't write), and "2023-24" whose months nothing in the rows says (HCES's run August to July).
+- Mistakes found on the way, each fixed: HCES's `indicator_code` parameter lists the names as its
+  values, and the probe took it for a selector (every sample was indicator 1); the unit reader
+  stripped "₹"; "-" for a blank made a figure look like a field; PLFS's metadata sends its lists
+  as a JSON string or an object.
+- tests/test_importer.py (13, on live probes trimmed to fixtures); 353 passed.
+- **Not yet:** the second part, a generic source turning a reviewed description's rows into
+  tables; settings' roles (measure or band), shares, and prose stay a person's.
+
+**The importer, second part: a generic source, proved on HCES (BUILT 2026-12-03, user: "go ahead
+with the generic source, start with HCES").** HCES (household consumption, 2022-23 and 2023-24)
+is the first dataset with no source module: `datasets/hces.toml`, reviewed from the cold draft,
+built by `release/sources/generic.py`. `sources.source(key)` takes `sources/<key>.py` when it
+exists, else `Generic(DATASETS[key])`.
+- **The generic source** reads `[source]` (columns, other_columns, units, blanks, conform,
+  copies, frequencies) and each indicator's code, filters, rename, base and
+  totals_not_published. Jobs: one download a code, every year in it. The daily check counts each
+  download's rows and fetches one whose count changed. Tables of one period a year (any kind) or
+  months. Stops on what the description doesn't say: an unnamed column, a breakdown the indicator
+  doesn't hold, a unit not the indicator's, a figure that is no number, a year not of its kind,
+  disagreeing copies of a row.
+- **MoSPI's copied rows.** HCES's food and non-food totals match its MPCE everywhere but six
+  states' 2022-23 rural item spending (with imputation and without), each a copy of the state
+  six places before it alphabetically (Goa's is Andhra Pradesh's...). The source finds a group
+  publishing the same figures as another throughout (five or more, more than two different,
+  differing in a field that isn't a measure: with and without imputation may agree). The
+  description names the wrong one in `[source] copies`; it is dropped and the card says so. An
+  unnamed copy stops the build; a named one that no longer repeats is kept, and the log says it.
+- **Shared pieces HCES needed** (all existing output byte-identical; each desk's agent text the
+  same with HCES loaded):
+  - `AUGUST_JULY` (`augjuly`, column `aug_july`): HCES's survey year, from MoSPI's
+    [press note](https://mospi.gov.in/sites/default/files/press_release/HCES_Report202324_Press_Note_30012025.pdf)
+    and PIB's [factsheet](https://www.pib.gov.in/FactsheetDetails.aspx?Id=149091). Nothing in the
+    rows says it. Rules D and E unchanged: FY 2023-24 gets 2023-24 (8 months shared), calendar
+    2023 gets 2022-23 (7).
+  - `Table.places`: a figure published to more than two decimals keeps them (the Gini's 0.237,
+    a change of -0.030); kg as a unit ("9.352 kg").
+  - `adds_up` on a dimension: its parts are sum-checked (cereals), the others between-checked
+    (All India an average of states).
+  - Tables needing several fields named (sector and item category): the profile splits by the
+    field with most groups at each value of the others; correlations across states are taken at
+    each value of a required field (`_pins`), never a state's rural and urban as two points.
+  - The refusal says why: "say which sector (rural, urban); no rural + urban figure is published".
+- **The importer** now knows kg, keeps HCES's imputation (one value in two indicators, a field of
+  the rest), and compares renames per indicator. The cold draft against the reviewed
+  description: 30 of 39 facts, the 9 misses the survey months it flagged. NAS 135/135, PLFS
+  25/31 (+5 more), IIP and WPI unchanged.
+- **Release:** 9 downloads, 26,492 rows; 9 tables; profiles 346-1,184 tokens. Lead calls: every
+  dataset ticked 8,000 (shortened, as before); HCES ticked 7,244; one of its groups ~6,950.
+- tests/test_hces.py (11, on a slice of real rows: All India and four states); 374 passed.
+- **Span tests (live, 2026-12-03):** H2, H3 2/2; H1 3/4 (once it listed every state with
+  `value` and ranked them itself, leaving two out: 1 of 16 ranking runs so far, no fix). HP1 first
+  ran on a list cut to group names: the span harness never ticked datasets (written when two
+  fitted); `evals/spans.py` now ticks datasets and groups as `Investigation.run` does. Then 1/2: the
+  groups call ticked "spending" only for "how much of it goes on food", as no `holds` line said
+  food. **The tick-box calls read `holds` only, never the rows:** HCES's, CPI's (all 12 divisions)
+  and NAS's (all 11 industries) lines now name the categories people ask by; the importer's draft
+  lists each field's top categories (a long field's subtotals) beside `holds`. HP1 then 2/2.
+  User: a complete list isn't steering ("we are just adding what's to be added"); leaving answers
+  out made NAS read as if it had no electricity figures. So a `holds` list names a field's
+  categories in full or by a few examples free of answers; answer terms a complete list names are
+  in leak.json's `in_complete_lists`, looked for with the `holds` lines taken out (still refused
+  anywhere else).
+
+**CPIALRL, the second dataset through the importer (BUILT 2026-12-06, user: "go with CPIALRL,
+NFHS, UDISE").** Consumer prices for agricultural and rural labourers, no module.
+- **Tick-box calls as a list of keys** (user: "yes to all"). One true-or-false property per box came
+  back `{}` once there were ~50 boxes; now one `ticked` array of the boxes' keys, labels in the
+  message. Re-run: choosing 14/14 (one extra tick, WPI beside CPI); indicators 22/24, every reply
+  read, 12.8 indicators shown a task against 83.5 by the words. The two misses: "vegetables cost
+  more than a year before" ticked HCES's spending by item, not CPI's inflation (its label doesn't
+  say it is by item); "making of machinery speeding up" ticked investment (GFCF names machinery),
+  not IIP's growth (its label doesn't say by industry). Both with every dataset's boxes, as on a
+  question that ticked them all.
+- **What the description holds** (user's rulings): agricultural and rural labourers are a field that
+  must be named (no figure for both; their gap is fine); both bases, the 1986-87 base index only,
+  its missing inflation said, none worked out.
+- **Generic source keys:** `[source.figures]` (a grid of figure columns melted to one figure a row),
+  `zero_is_blank`, `base_filter`, `not_published` (figures written as numbers but not published,
+  each named with why, said on the card, the build saying when one is gone), an indicator's `code`
+  as a list, `figure`, `months_in` ("2019-2020", January = January 2020).
+- **MoSPI's slips found and named:** Delhi's agricultural labourers' index 0.00 every month (102
+  figures); Delhi's rural labourers' general inflation "0", June-October 2025 (groups 1-6%);
+  Assam's agricultural labourers' 1986-87 index, October-December 2021, ~1,240 between 1,018 and
+  1,026 (rural labourers flat; the group download gives ~1,030). Two first-month misses of 0.05
+  points (Uttarakhand, Goa) settled by the inflation's `rounding` 0.025.
+- **Shared fix:** `gap` on a field whose total isn't published (HCES's rural against urban, CPIALRL's
+  two kinds of labourers) was refused ("say which sector"): it read the settings before naming
+  the gap's own field.
+- **Importer:** the cold draft missed the grid (it asked "one indicator each?"), the two codes, both
+  bases, the base filter, the split-year months and the zero index. Taught each; the re-probed
+  draft now matches every structural fact of the reviewed description (13/13), and says MoSPI has
+  more: the 1986-87 base's groups (code 2). HCES, NAS, PLFS, IIP, WPI drafts unchanged.
+- **Found on re-probing:** the 1986-87 base has groups after all (37,220 rows: 20 states, no All
+  India, July 1999 to May 2025). User: take them. Held, the food group as MoSPI names it ("food").
+  Their own "General Index" differs from code 1's in 23 months and lacks August-December 2022: not
+  used (`[source] repeats`). Eight typed slips named (a jump of 8%+ for one month and back, the
+  other kind of labourers' index flat; Assam miscellaneous 9,909 between 896 and 912); every
+  general index lies between its groups (12,427 of 12,427). Manipur's May and June 2020 alike in
+  every group: a month repeating the one before is no longer a "copy" (generic `copied`).
+  MoSPI's `null` figures now read as blanks (the first null ever picked).
+- **Release:** 4 downloads, ~47k MoSPI rows (11 MB raw); 3 tables; tests/test_cpialrl.py (10, on a
+  slice of real rows; now 12), span cases L1-L3 and LP1, leak term `tripura`, `beverages` in its
+  complete list. The importer's draft now matches all 15 structural facts.
+- **The worst-case lead call** (every dataset ticked) reached 8,212 of 8,000. User chose: a
+  tick-box reply that can't be read, or ticks none, is asked again, then the question's words
+  decide (`choosing.datasets_for`); "every dataset" only when the words name none. And, since a
+  broad question can tick all seven (not covered by that choice; said to the user): the lead is
+  told of the datasets that fit, the question's words' first, the rest named in one line
+  (`lead.fit_datasets`). All seven ticked: five fit, 7,969 of 8,000; HCES and CPIALRL named.
+- **Indicator boxes say what each is broken down by** (user: yes), from the description's fields
+  (a field's `plural` where it has one: "by sectors, industries, use-based categories"). Eval:
+  23/24 (was 22/24), none ticked none (was 3), ~3,440 tokens a call (was ~2,930); "vegetables cost"
+  now ticks CPI inflation; "making of machinery speeding up" still ticks investment (one run
+  each).
+- **Span tests (live, 2026-12-07):** LP1 2/2; L1 2/2 right, but it listed states with `value` and
+  ranked them itself; L3 2/2 (`value` on two months). L2 0/2 handed in by the analyst: the gap
+  read "widened (+0.0 points)" for 0.32 to 0.36, and both runs went silent after it. Two shared
+  fixes (user: "yes to both"): a difference is written to the figures' own decimals
+  (`Table.decimals`, from the stored values, 1-3; "unchanged" only when it rounds to 0), and
+  `value` lists 10+ groups of one field highest first, saying so. L2 re-run: 1 of 2 handed in
+  (with +0.04 and +0.06, right); the other replied with no tool call and repeated `gap` (stopped,
+  handed in by code). That empty reply is no gap or L2 matter: 19 of 60 saved analyst runs had one
+  (after `value` 4/17, `compare` 4/8, `join` 4/9, `gap` 4/15); most recover.
+- **No-tool replies looked at** (user: "look at the no-tool replies first"). Of 20 in the saved
+  runs, 17 came right after a result, where the next move is handing in, and Groq kept none of
+  what was written (no `failed_generation`), so the analyst got only "call one of your tools":
+  it then ran the same analysis again (stopped for it, 6) or failed every try (12); 3 handed in.
+  Fix (user: yes), in the runtime for every agent: such a reply is asked again once with no tool
+  required, any text it writes handed back with the next move (`when_stuck`) and kept in the
+  span record ("wrote instead of a tool"). And an optional field may be sent null: the schemas
+  had dropped the null to save tokens, and Groq refused 13 calls for `"by": null` (about 50
+  tokens more an analyst call; the lead's unchanged). Span tests: L2 2/2 handed in by the
+  analyst (each hit the no-tool reply once; asked again, one handed in at once, one replied empty
+  and then handed in: no text, so not answers written as text, as I had guessed); H1 2/2, no
+  no-tool reply, both `value` by state, now ranked by `value` itself (Sikkim, Chandigarh, Goa;
+  right). User: `value` fits H1 and L1 too (their `fits` now `compare`, `value`), as for L3.
+- **Eval re-run started (2026-12-07, runs_2026-12-07_after_cpialrl):** Q3 on GROQ_API_KEY; Q1, Q2,
+  Q4 on the two free keys (`--free-keys` in collect_runs.py and spans.py: each call on the key
+  with most room, as a lone free question in the app; waiting per question 190-210 s, was
+  520-700). Q4 now 2/2 with a brief (was no brief); Q2 right ("no clear rise") but no levels, 0/2;
+  Q1 a brief on July-June 2023-24 figures, 0/3. Scorer: `trend` and `average` counted as analyses.
+- **The lead and July-June years.** The pick span (Q1-Q8, two runs each): the lead read July-June
+  profiles on questions naming no kind of year in 14 of 14, Q1 only them (2 of 2). A line at the
+  list's foot saying which holds the latest: 13 of 14. User chose to mark each July-June line
+  ("as UR_annual_2025, on July-June years, periods 2017-18 to 2023-24 -- older: read for July-June
+  years or years before 2022"; `lead.older_series`), and to drop "from table x --" (a profile's
+  name starts with its table's): the list 1,435 -> 1,248 tokens for Q1's groups, 8,555 -> 7,480
+  with everything ticked. Then Q1 read the 2025 profiles 2 of 2, but the twin still 12 of 14, and
+  a profile reply was cut at 1,500 tokens (every tool result's room): Q1's eval run got 3 of the
+  5 it asked for. User: (1) the lead's profile reply gets the room its call keeps for it,
+  2 x PROFILE_READ (`Agent.result_tokens`); the 1,500 had cut every profile over it since the
+  room was first kept; (2) an older twin asked for beside the latest is left out and said
+  ("UR_julyjune_2023-24 left out: older than UR_annual_2025; ask for it alone for July-June years
+  or years before 2022", `analyses.older_twins`); asked alone, it is read. Replayed on the 16 last
+  pick requests (no tokens): every needed profile whole, none cut. The instructions' line about
+  it was tried and taken out: +30 tokens a call, and NAS spending no longer fit whole.
+- **The lead call's size, counted as sent (2026-12-08).** With the profile reply's room filled for
+  the first time, eval Q1 crashed: a lead call of 8,132 of 8,000. The room the lead and
+  tests/test_check.py count left out the hand-in form's schema (~170 tokens; `answer` adds it)
+  and the messages' JSON (+3%): now counted (`lead.sent_tools`, `SENT_MARGIN` 250). Counted so,
+  the list had ~850 tokens and NAS spending no longer fit whole. The lead's reply allowance,
+  counted whether used or not: 1,500, its longest reply in 310 calls 548. User: 500, a try that
+  gives nothing usable goes to 1,000, then 1,500 only as a last resort, each no more than the call
+  has room for (`Think(more_tokens=...)`, `lead.LEAD_MORE`). Q1 re-run: a brief, 2/3 points (was
+  0/3), on the 2025 figures; it asked for the four July-June twins, got the four annual profiles
+  whole and the twins left out; longest lead reply 300, no allowance raised; 52.5k tokens.
+- **Eval pass 1's two misses, checked by code (2026-12-08).** Span tests: (1) with the twin left
+  out, the lead still gave a task on July-June 2023-24 beside the annual one in 3 of 4 plans (Q3,
+  Q7: questions naming no year); (2) asked for ages 15+, an analyst read All ages, 1 of 2 (A16, eval
+  Q6's task). User: both checked by code. (1) The task check refuses a task on an older series the
+  question doesn't call for (`lead.unasked_older`): it does when it names that kind of year, a year
+  before the latest series' first (2022), more years back than that series has ("past 10 years"),
+  or a long view ("decade", "over the years", "since Covid"; the user's point: people ask so). (2)
+  The hand-in check refuses a cited result on another group than the task names, of any field the
+  task names a value of (`analyst.check_groups`, the task's groups by `lead.asked_of`); totals pass,
+  and a result the server noted as the nearest published is `check_settings`'s. Refused once: handed
+  in again on it, said in the claim, it passes. Replayed on every saved eval run (no tokens): 3 of
+  63 hand-ins refused, each a real miss (Q6's All ages; Q3 on 18 and 19 Nov, PS+SS read and
+  labelled CWS); 4 tasks refused, each a July-June task on a question naming no year. Span re-run:
+  3 of 4 plans refused and rewritten without it; the fourth went unseen, written "July‑June 2023‑24"
+  with non-breaking hyphens: every reading of a kind of year now takes any hyphen
+  (`periods.plain`). A16 1 of 2 fixed after the refusal; the other spent its budget on a reply
+  Groq rejected, and code's hand-in now warns the lead its figures are on another group.
+- **Eval pass 2 started, then the brief made its own step (2026-12-08).** Q1 ended with no brief
+  twice, its findings in hand (18.9 vs 11.8, 23.2 vs 60.9): a brief refused for a gap the lead
+  worked out itself, then replies Groq rejected until the budget ran out. Fixes tried first, each
+  run then broke elsewhere: plans longer than the budget pays for given out in part, the rest kept
+  as later tasks (each lead had spent a call sending its plan again); BRIEF_RESERVE 6k -> 12k; the
+  brief's line "give a change with the figures it runs between" (Q2 gave changes, no levels, in
+  both passes). Counted over every saved run (39 questions, 470 calls): Groq rejected 1 call in 8
+  (18% of tokens), and 7 questions ended with no brief, each stopped by another rule, 4 with every
+  finding in hand. User: stop patching the instances. Now (user's design; follow-ups see claims,
+  an empty plan is done): planning and the brief are two conversations. Planning (`work`, no form)
+  carries no brief instructions, no hand-in form, and each finding as its claim and warnings only
+  (`Finding.short`); it ends when the lead sends no tasks, when no task can follow (all 4 used, or
+  the budget left pays for none: said with the findings, no call made to find out), or when it is
+  stopped. The brief step (`write_brief`) is one small conversation: the question, the plan and
+  every finding in full, the form named on every try, its budget what the question has left, at
+  least 12k; if it can't hand in, code writes the brief from the findings' claims, said to be
+  code's ("brief by code" in the trace). An empty plan before any finding is refused. Measured on
+  today's Q1: a brief-step call ~2.0k (a lead call was ~5.5k); a planning call after findings
+  ~1.3k smaller (instructions 1,110 -> 850, tools 617 -> 456, findings 1,214 -> 179).
+- **The brief step measured; points read beside the answers; totals said by code (2026-12-09).**
+  Q1 with the brief step: a brief on its first try, 2/3, 35.6k tokens, but its third task unpaid
+  at a 12k reserve: BRIEF_RESERVE 12k -> 5k. At 5k: 1/3, 48.7k; the lead read six July-June
+  profiles, listed though the question named no year, and the task check refused the tasks it
+  wrote from them. The profile list now leaves out an older twin the question doesn't call for
+  (`profile_list(question=)`, the task check's own test `calls_for_older`). Re-run (Q1, Q2 on the
+  free keys, `runs_2026-12-09_levels_profiles`): both fixes held (the lead's list had no older
+  twins; Q2 gave the figures its change runs between, 5% in January 2026 to 4.9% in October), yet
+  0/3 and 0/2. A point is made only by every one of its numbers in the brief, so a right answer
+  without the key's figures makes none (Q2 compared January with October, the key a year
+  earlier). score.py now shows a hand-marked **conclusion** column beside the points (marks file,
+  `"conclusion": {"mark", "why"}`): Q1 partly (no comparison with young men), Q2 right. No brief
+  in either run, nor in the three before, had a number no result shows. Comparison groups, counted
+  over every saved run: Q1's tasks asked for young men in 11 of 12 runs (the latest the only miss:
+  left to chance, no rule), Q8 everyone 4 of 5, Q6 men 3 of 3; Q3 0 of 4: the all-India total
+  (40%) was in every by-state result, and no claim or brief gave it. Tried in turn: a PERSONA line
+  (give a cited split's total in the claim; kept: A17, Q3's task, 3 of 3; A2, A3 0 of 2); a
+  send-back once (3 of 3 rewritten with it, but A3, its rewrite rejected by Groq, then ran out of
+  budget with no claim; a fallback was built for that, then dropped with the send-back); brief
+  span, the total reaching the brief: in the claim 2 of 3, as code's note alone 1 of 2
+  (`Q3-note`). User: code's note, no send-back (`analyst.total_notes`, on the hand-in, no model
+  call): "the claim doesn't give the total its result shows: total (All India): 40 (...)". Only a
+  split's total ("total (All India)", "total (all)"); groups picked by name show theirs as "the
+  rest at their totals" and stand against each other (5 of the 16 saved claims flagged before
+  were women against men). Noted on 11 of 54 saved findings (Q3, Q5, Q7, Q8). The repeat rule
+  stays as it is (user): a call refused is told why, and the same call sent again is stopped.
+- **The final eval designed; old runs marked by its rubrics (2026-12-09/10).** User: one run per
+  question, 8 questions: Q8 the only PLFS one, Q9-Q15 held out (one per other dataset, Q15 across
+  two), each with a right/partly/wrong rubric written before any run; conclusions hand-marked by
+  Claude, then code's measures. Each run is saved to the file store too (`collect_runs`), so the
+  app opens and replays it (`/?brief=<id>`). score.py's report opens with a summary, seen in
+  development apart from held out: briefs, conclusions, numbers in no result, traps, points,
+  tokens and cost a question, Groq errors, code's notes on a total and how many of those totals
+  reached the brief. Q1-Q7 got rubrics (user-approved), and the 35 briefs of the 43 saved PLFS
+  runs were marked against them, each beside its own run's results (not blind:
+  `marks_runs_<file>.json`): 24 right, 9 partly, 2 wrong; November 15/4/2 of 21 briefs from 27
+  runs, December 9/5/0 of 14 from 16. Weak spots that recur: Q3 Delhi without the all-India
+  figure (3 of 4), Q7 the outlier unflagged (2 of 3). No brief in any run had a number no result
+  shows. Rubrics changed after reading the briefs, said to the user: Q2's March is the trap
+  check's alone; Q1 partly for comparing on an older year's figures. Kept (user, asked whether
+  wanted, having not been asked for): an empty plan before any finding is refused; the brief
+  line "never work a number out yourself".
+
+Not done: agents querying MoSPI live for datasets not imported (CPI's metadata alone is ~29.5k
+tokens against 8,000 a request; and every number must come from stored, checked tables).
+
+After probing and adding each differently shaped table or dataset (the user's instruction),
+step 8 is revised from what was observed, as part of the same work: the shapes, units and year
+formats MoSPI gave, what its descriptions said, and which steps turned out wrong, missing or
+slower than written, in the template and in every step of the README, the probing step
+included. Step 8's files change with these: `_template.toml` gains each new key (`kind`, the new
+frequencies, the generic source's keys; `tests/test_check.py` fails until it does);
+`datasets/README.md` gains a line per piece (step 2: choosing `kind` and naming a clashing
+field; step 3: a quirk-free dataset uses the generic source; step 5: "the 3 largest datasets
+ticked"). Its eight steps stay; the per-dataset work stays (probing, the agents' text, span
+cases and leak terms, live checks).
+
 **Phase 4: a dataset is a description and a source, nothing else** (planned 2026-11-27). Adding
 CPI showed where the engine is still PLFS's: the agents and analyses read the descriptions, but
 the release side doesn't. What still assumes one dataset (≈60 places read `DATASET`, i.e. PLFS):
@@ -213,6 +966,14 @@ and two span cases. Everything else general. The steps:
 8. **A template and a checklist**: `datasets/_template.toml` with comments, and the steps of
    adding one (explore MoSPI's tool, description and source, fetch and build offline, the check,
    read the profiles, two span cases run twice).
+   DONE 2026-11-30: `datasets/_template.toml` (every key either description uses, marked
+   REQUIRED or OPTIONAL, with who reads it: agents, code or the source alone) and
+   `datasets/README.md` (eight steps: probe MoSPI, description, source, fetch and build, tests,
+   snapshot, live checks, write-up). Kept true by `tests/test_check.py`: the template names
+   every key any description uses (79 now) and loads; every description in the folder is in
+   `DATASETS`. The one list of datasets stays explicit (`DATASETS`), not found from the folder:
+   its order says whose examples a several-dataset desk shows. test_profile's per-dataset test
+   now runs for every dataset in it, not a written list.
 
 Checked as in Phase 1: PLFS's and CPI's prompts, tool descriptions, results and profiles
 byte-identical before and after each step; no model calls. The check (scratchpad
@@ -1089,6 +1850,14 @@ with that design; their measurements are in the archive.
     tell, a follow-up box and the link. Plain HTML and JavaScript, no build step: the stream is
     read with `fetch` (a POST, so not `EventSource`). Mocked first with a replayed example run and
     agreed with the user before it was wired up.
+  - **Replaying a saved run** (2026-12-09, for a demo that doesn't hang on Groq's free tier):
+    every step the page is shown is also kept in the record (`steps`: each with its second into
+    the run; a carried-on run's go on after the first part's). `GET /briefs/{id}/steps` returns
+    them; a saved brief that has steps shows "Replay how it ran", which feeds them to the same
+    `onStep` the live stream uses, at their own pace with any gap over a second cut to one (the
+    clock skips the cut, so it and the timeline show the run's own seconds), the brief last.
+    Runs from before have no steps and no button. Kept over a restart only by a store on disk
+    or in Azure: `STATS_DESK_STORE=file` (below) for local demos.
   - The question runs in a task of its own, its record saved at the start, after each finding
     and at the end. **Closing the page stops it** (decided 2026-11-13): a serverless host keeps a
     machine only while requests are open, so a question left running after its stream closed
@@ -1158,10 +1927,13 @@ with that design; their measurements are in the archive.
   job and served by Azure Container Apps. Two stages (install with uv's lock file, then a slim
   runtime), non-root, release file read-only, health check, one worker. `.dockerignore` keeps
   every `.env` out of the image.
-- **Store** (`api/store.py`): Azure Cosmos DB when `STATS_DESK_STORE=cosmos`, in memory otherwise
-  (tests, local runs). Question records (the whole record as one JSON field, so the database
+- **Store** (`api/store.py`): Azure Cosmos DB when `STATS_DESK_STORE=cosmos`; on disk when
+  `STATS_DESK_STORE=file` (2026-12-09: local runs kept over a restart, for replaying; a JSON
+  file per brief and one for the counts, blocks and usage, each written whole then swapped in;
+  leases in memory, so a dead process's lease holds no key); in memory otherwise (tests, local
+  runs). Question records (the whole record as one JSON field, so the database
   indexes a handful of fields, not every message), key leases, daily visitor counts, free keys'
-  hourly token counts, spent-key blocks. Never a key or an address. Both stores pass the same
+  hourly token counts, spent-key blocks. Never a key or an address. Every store passes the same
   checks (`tests/test_store_contract.py`; on Cosmos 2026-11-14, 7/7, including four claims of one
   key at once -- one wins -- and counts written at once adding up).
 - Settings: `.env.example` lists every variable.

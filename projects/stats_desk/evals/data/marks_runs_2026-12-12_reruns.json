@@ -1,0 +1,32 @@
+{
+ "Q8#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "graduates 11.2% in 2025 against 3.1% overall and every lower education level; by gender too (men 9%, women 17.4%); no cause read in, cannot-tell says the figures can't explain why"
+  },
+  "plan": {
+   "mark": "partly",
+   "why": "task 1 has the key's step (unemployment by education) but asks for a 'lower groups combined' figure that isn't published and names levels unlike the profiles (1.no schooling, 2.primary); both analysts ran out of budget (33k of the run's 44k tokens went to analysts)"
+  }
+ },
+ "Q12#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "capital goods output grew 10.4% in 2025-26 against 3.1% for consumer durables and 0.8% for non-durables, so capital goods faster, on growth with the index levels beside it; the base isn't named and all industry's 4.3% is left out, though code's note pointed to it. Ruled-out says 'f2' to the reader"
+  },
+  "plan": {
+   "mark": "partly",
+   "why": "task 1 is the key's step (growth by use category, latest year and the one before); task 2 asks GVA for manufacturing sub-activities that aren't published as named (consumer durables, non-durables), and its analyst spent its 16k budget on refusals"
+  }
+ },
+ "Q13#1": {
+  "conclusion": {
+   "mark": "right",
+   "why": "per person a month in 2023-24, urban Rs 6,996 against rural Rs 4,122, Rs 2,874 more, on MoSPI's headline series; leaves out that the gap widened from Rs 2,686 in 2022-23, though f1's result showed it; calls the spending classes 'income levels'"
+  },
+  "plan": {
+   "mark": "right",
+   "why": "urban against rural MPCE in 2023-24: the key's step; the gaps by spending class and social group go beyond the question; the change since 2022-23 wasn't asked, though f1's result showed it"
+  }
+ }
+}

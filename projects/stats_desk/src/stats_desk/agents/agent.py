@@ -31,6 +31,7 @@ class Agent:
     tools: Registry = field(default_factory=Registry)
     model: str = ""
     max_tokens: int = 800              # per model call, reasoning included
+    more_tokens: tuple = ()            # the allowances a step's retries go up to, in turn (see Think)
     reasoning_effort: str | None = "low"
     max_iterations: int = 27           # components, so about 9 turns of Think/Act/Observe
     max_tool_calls: int = 10
@@ -43,13 +44,14 @@ class Agent:
     label: str | None = None           # its name in Langfuse, when that should say more ("analyst f1: <task>")
     choose: Callable | None = None     # conversation -> the tool the next call must use, or None (see Think)
     when_stuck: str | None = None      # the next move, said to it when it writes prose instead of a call (see Think)
+    result_tokens: dict = field(default_factory=dict)   # {tool: tokens its result may take}, else 1,500 (see Act)
 
     def runtime(self, cancel=None):
         return AsyncRuntime(
             loop=[Think(self.tools, self.model, self.max_tokens, self.reasoning_effort,
                         shorten=self.shorten, keep_recent=self.keep_recent, require_tool=True,
-                        choose=self.choose, when_stuck=self.when_stuck),
-                  Act(self.tools, timeout=self.tool_timeout), Observe()],
+                        choose=self.choose, when_stuck=self.when_stuck, more_tokens=self.more_tokens),
+                  Act(self.tools, timeout=self.tool_timeout, result_tokens=self.result_tokens), Observe()],
             max_iterations=self.max_iterations, max_tool_calls=self.max_tool_calls,
             max_tokens=self.budget, cancel=cancel, answer_on_stop=self.answer_on_stop)
 
@@ -109,6 +111,29 @@ def system(persona):
         return persona
     return (persona + f"\n\nWhen you have finished, call `{FORM}` with your result. Do not write your "
                       "result as ordinary text.")
+
+
+async def work(agent: Agent, request: str, done: Callable[[], bool], context: str = "",
+               transcript: list | None = None, history: list | None = None) -> str | None:
+    """Run `agent` on `request` with its own tools only, no form, until `done()` (one of its
+    tools said so) or it is stopped. Returns why it was stopped, or None when done. The lead's
+    planning (lead.py): what it hands on is what its tools did, not a form. `transcript`,
+    `history`: as `answer`'s."""
+    conversation = Conversation(system=agent.persona)
+    if transcript is not None:
+        transcript.clear()
+        conversation.messages = transcript
+    if context:
+        conversation.messages.append({"role": "user", "content": context})
+    conversation.messages.append({"role": "user", "content": request})
+    conversation.messages.extend(history or [])
+    with meter.acting_as(agent.name), trace.span(agent.name, input=request, label=agent.label) as observed:
+        await agent.runtime(cancel=done).run(conversation)
+        last = conversation.messages[-1] if conversation.messages else {}
+        stopped = None if done() else (conversation.stopped or ("wrote text instead of a tool call"
+                                                                 if last.get("role") == "assistant" else "ended"))
+        observed.output = {"done": done(), "stopped": stopped}
+    return stopped
 
 
 async def answer(agent: Agent, request: str, form: type[BaseModel], context: str = "",

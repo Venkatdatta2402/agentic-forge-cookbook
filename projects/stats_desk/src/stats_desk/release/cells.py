@@ -107,24 +107,124 @@ def guard(raw_rows, cells: Cells):
         raise ProfileShapeError(f"fields the profile rules don't know: {', '.join(unknown)}")
 
 
-def totals_problems(cells: Cells, tolerance):
-    """(checks, problems): every total between its parts, give or take `tolerance` (what rounding
-    can do), and a total row wherever a field with a total is split. Any problem stops the build."""
-    checks = verify_totals(cells, tolerance)
-    problems = [f"the total of {field} is outside its parts in "
-                f"{check['groups'] - check['inside']} of {check['groups']} groups"
+def totals_problems(cells: Cells, tolerance, kind=None, unpublished=()):
+    """(checks, problems): every total between its parts -- or, for an amount (`kind`
+    "amount": national accounts' ₹ crore), its parts adding up to it -- give or take `tolerance`
+    (what rounding can do), and a total row wherever a field with a total is split, except the
+    fields whose total the source doesn't publish (`unpublished`: its states, with no All India
+    row). Any problem stops the build."""
+    if unpublished:
+        cells.totals = {f: v for f, v in cells.totals.items() if f not in unpublished}
+    # summed: every field of an amount; else a field whose own parts add up (`adds_up`: cereals to all
+    # cereals, while All India is an average of the states)
+    summed = {f for f in cells.totals if kind == "amount" or cells.dataset.dimensions.get(f, {}).get("adds_up")}
+    checks = {**verify_totals(cells, tolerance, skip=summed), **verify_sums(cells, tolerance, only=summed)}
+    problems = [f"the parts of {field} don't add up to its total in {check['groups'] - check['inside']} of "
+                f"{check['groups']} groups (e.g. {check['worst']})" if check.get("sum") else
+                f"the total of {field} is outside its parts in {check['groups'] - check['inside']} of {check['groups']} groups"
                 for field, check in checks.items() if not check["holds"]]
+    for field, check in verify_shares(cells, tolerance).items():
+        checks[field] = check
+        if not check["holds"]:
+            problems.append(f"the {field} shares don't add to {SHARE_TOTAL:g} in {check['groups'] - check['inside']} "
+                            f"of {check['groups']} groups (e.g. {check['worst']})")
     for field in cells.totals:
         if field in cells.fields and not any(cells.is_total(field, r.get(field)) for r in cells.rows):
             problems.append(f"no total row for {field} (expected one of {sorted(map(str, cells.totals[field]))})")
     return checks, problems
 
 
-def verify_totals(cells: Cells, tolerance=0.05):
-    """For each field with a total: in how many groups does the total lie between its parts?"""
+def _counted(dataset, field, groups) -> list:
+    """The groups of a field that add up to its total: a group inside another (the description's
+    `parts_of`) only when that other isn't among them (MoSPI's trade, hotels and transport is
+    trade plus transport; some tables give the two alone)."""
+    inside = {p: whole for whole, ps in dataset.dimensions.get(field, {}).get("parts_of", {}).items() for p in ps}
+    return [g for g in groups if inside.get(g) not in groups]
+
+
+SUM_SHARE = 1e-4          # of the total: what MoSPI's rounding of its finer detail moves a sum by
+                          # (GVA 2011-12 base: 3-7 crore on ~13 million, 0.00005%)
+
+
+def verify_sums(cells: Cells, tolerance=0.5, only=None) -> dict:
+    """For each field with a total, of an amount (or `only` these): in how many groups of the
+    other fields do its parts add up to its total row, give or take `tolerance` a figure (each was
+    rounded) or SUM_SHARE of the total, whichever is more?"""
+    results = {}
+    for field in (f for f in cells.totals if f in cells.fields and (only is None or f in only)):
+        others = [f for f in cells.fields if f != field]
+        groups = defaultdict(lambda: {"total": None, "parts": {}})
+        for r in cells.rows:
+            g = groups[tuple(r.get(f) for f in others)]
+            if cells.is_total(field, r.get(field)):
+                g["total"] = r["value"]
+            else:
+                g["parts"][r.get(field)] = r["value"]
+        checked = inside = 0
+        worst = (0.0, "")
+        for key, g in groups.items():
+            if g["total"] is None or len(g["parts"]) < 2:
+                continue
+            checked += 1
+            parts = [g["parts"][p] for p in _counted(cells.dataset, field, list(g["parts"]))]
+            off = abs(sum(parts) - g["total"])
+            if off <= max(tolerance * (len(parts) + 1), SUM_SHARE * abs(g["total"])) + 1e-9:
+                inside += 1
+            elif off > worst[0]:
+                worst = (off, f"{', '.join(map(str, key))}: parts {sum(parts):,.2f}, total {g['total']:,.2f}")
+        results[field] = {"groups": checked, "inside": inside, "holds": inside == checked, "worst": worst[1], "sum": True}
+    return results
+
+
+SHARE_TOTAL = 100.0
+
+
+def verify_shares(cells: Cells, tolerance=0.05) -> dict:
+    """For each share field (a dataset's role "share": PLFS's workers by industry): in how many
+    groups of the other fields do its parts add to 100, give or take `tolerance` a part (each was
+    rounded)? Groups inside another (the description's `parts_of`: PLFS's own-account workers and
+    helpers, inside all self-employed) aren't counted. A group lacking one of the field's groups
+    (a figure the source didn't publish: PLFS's Andhra Pradesh, 2025, secondary sector) can't add
+    up: it is counted apart, as `incomplete`, never filled in."""
+    results = {}
+    shares = getattr(cells.dataset, "shares", ())
+    for field in (f for f in shares if f in cells.fields):
+        inner = {p for ps in cells.dataset.dimensions[field].get("parts_of", {}).values() for p in ps}
+        others = [f for f in cells.fields if f != field]
+        groups = defaultdict(dict)
+        for r in cells.rows:
+            if r.get(field) not in inner:
+                groups[tuple(r.get(f) for f in others)][r.get(field)] = r["value"]
+        every = {v for parts in groups.values() for v in parts}
+        checked = inside = 0
+        worst, incomplete = (0.0, ""), []
+        for key, parts in groups.items():
+            if len(parts) < 2:
+                continue
+            off = abs(sum(parts.values()) - SHARE_TOTAL)
+            if off <= tolerance * len(parts) + 1e-9:
+                checked += 1
+                inside += 1
+            elif set(parts) < every:
+                incomplete.append(f"{', '.join(map(str, key))} (no {', '.join(sorted(map(str, every - set(parts))))})")
+            else:
+                checked += 1
+                if off > worst[0]:
+                    worst = (off, f"{', '.join(map(str, key))}: {sum(parts.values()):.1f}")
+        results[field] = {"groups": checked, "inside": inside, "holds": inside == checked, "worst": worst[1],
+                          "share": True, "incomplete": incomplete}
+    return results
+
+
+def verify_totals(cells: Cells, tolerance=0.05, skip=()):
+    """For each field with a total (but `skip`, checked by sum): in how many groups does the total
+    lie between its parts? `tolerance`: what rounding can move one figure. A total and its parts
+    are each rounded, so they may sit twice that apart (PLFS: Lakshadweep's women 57.8 rural and
+    57.8 urban, 57.7 in all, 2024)."""
+    tolerance = 2 * tolerance
     results = {}
     for field in cells.totals:
-        if field not in cells.fields:
+        if field not in cells.fields or field in skip:
             continue
         others = [f for f in cells.fields if f != field]
         groups = defaultdict(lambda: {"total": [], "parts": []})

@@ -32,10 +32,13 @@ class Routed:
         self.asked = []
 
     async def create(self, **request):
-        from stats_desk.agents.choosing import TASK_INSTRUCTIONS
+        from stats_desk.agents.choosing import GROUP_INSTRUCTIONS, TASK_INSTRUCTIONS
         from stats_desk.agents.grouping import INSTRUCTIONS
         messages = request["messages"]
         system, users = messages[0]["content"], [m["content"] for m in messages if m["role"] == "user"]
+        if system == GROUP_INSTRUCTIONS:                # a question's groups of indicators: every one
+            self.asked.append(("question groups", request))
+            return call("groups", ticked=request["tools"][0]["function"]["parameters"]["properties"]["ticked"]["items"]["enum"]), {}
         if system == INSTRUCTIONS:
             self.asked.append(("task check", request))
             script = self.scripts.get("task check")
@@ -43,10 +46,11 @@ class Routed:
         if system == TASK_INSTRUCTIONS:
             self.asked.append(("task indicators", request))
             script = self.scripts.get("task indicators")
-            boxes = request["tools"][0]["function"]["parameters"]["required"]
-            return (script.pop(0) if script else call("indicators", **dict.fromkeys(boxes, False))), {}
-        if system.startswith("You are the lead"):
+            return (script.pop(0) if script else call("indicators", ticked=[])), {}
+        if system.startswith(("You are the lead", "You write the brief")):     # planning, then the brief step
             key = "lead"
+        elif system.startswith("You correct a brief"):                        # the brief's repair call
+            key = "rewrite"
         else:
             key = "analyst " + next(u for u in users if u.startswith("Task from the lead: "))[20:]
         self.asked.append((key, request))
@@ -61,10 +65,20 @@ def result_id(request, kind):
     return tool.split("\n")[0].removeprefix("result ")
 
 
+def a_figure(analyses, rid) -> str:
+    """A figure a result shows (no period), for a brief that must give one of each result it rests on."""
+    from stats_desk.agents.lead import figures_in
+    from stats_desk.analysis.client import NUMBER
+    body = analyses.results[rid].partition("\n")[2]
+    shown = figures_in(body)                    # its periods and age groups aside
+    return [n for n in NUMBER.findall(body) if abs(float(n.replace(",", ""))) in shown][-1]
+
+
 def findings_by_task(request):
-    """{task: finding id} from the ask_analysts results the lead has seen."""
-    return {m.group(2): m.group(1) for msg in request["messages"] if msg["role"] == "tool"
-            for m in re.finditer(r"^(f\d+) -- task: (.*)$", msg["content"], re.M)}
+    """{task: finding id} from the findings the lead has seen: ask_analysts' results while it
+    plans, the brief step's context when it writes the brief."""
+    return {m.group(2): m.group(1) for msg in request["messages"] if msg["role"] in ("tool", "user")
+            for m in re.finditer(r"^(f\d+) -- task: (.*)$", msg["content"] or "", re.M)}
 
 
 @pytest.fixture
@@ -91,12 +105,12 @@ async def test_an_investigation_runs_from_question_to_checked_brief(release_path
         ids = findings_by_task(request)
         return call("json", answer="Among urban 15-29 year olds, women's unemployment is 18.9% against "
                     "men's 11.8% in 2025 (usual status), a gap of 7.1 points; in villages it is 0.4.",
-                    findings=[ids[GAP]], ruled_out="A fall since 2024: -0.1 points, within rounding.",
+                    findings=[ids[GAP]], set_aside=[ids[CHANGE]], ruled_out="A fall since 2024: -0.1 points, within rounding.",
                     cannot_tell="Why the gap exists.")
 
     model = routed({
         "lead": [calls(("profile", {"names": ["UR_annual_2025"]})),
-                 calls(("ask_analysts", plan(GAP, CHANGE))), brief],
+                 calls(("ask_analysts", plan(GAP, CHANGE))), calls(("ask_analysts", plan())), brief],
         f"analyst {GAP}": [
             call("gap", table="ur_annual", field="gender", a="female", b="male", across="sector",
                  where={"age": "15-29 years"}),
@@ -114,23 +128,32 @@ async def test_an_investigation_runs_from_question_to_checked_brief(release_path
     assert brief_.stopped is None, brief_.stopped
     assert "18.9%" in brief_.answer and [f.task for f in brief_.findings] == [GAP]
     # every turn must be a tool call: a live run lost its brief to a lead writing it as text;
-    # the lead's first two are fixed: read profiles, then hand out tasks (span tests)
-    lead_choices = [r.get("tool_choice") for key, r in model.asked if key == "lead"]
-    assert [c if isinstance(c, str) else c["function"]["name"] for c in lead_choices] == ["profile", "ask_analysts", "required"]
+    # the lead's first two are fixed: read profiles, then hand out tasks (span tests); then its
+    # own choice (done: no tasks); the brief step's one call must be the hand-in
+    lead_asked = [r for key, r in model.asked if key == "lead"]
+    lead_choices = [r.get("tool_choice") for r in lead_asked]
+    assert [c if isinstance(c, str) else c["function"]["name"] for c in lead_choices] == \
+        ["profile", "ask_analysts", "required", "json"]
     assert {r.get("tool_choice") for key, r in model.asked if key != "lead"} == {"required"}
+    # planning calls carry no hand-in form; the brief step's carries nothing else
+    assert all("json" not in [t["function"]["name"] for t in r["tools"]] for r in lead_asked[:3])
+    assert [t["function"]["name"] for t in lead_asked[3]["tools"]] == ["json"]
     # the analyst's invented 3.0 was refused, with the number named, and fixed
     change_id = next(k for k, f in run.findings.items() if f.task == CHANGE)
     assert "These numbers are not in the results you cited: 3.0" in json.dumps(run.transcripts[f"analyst {change_id}"])
-    # what the lead read of each finding: the claim, the figures written by code, the reruns, warnings
-    lead_saw = [r for key, r in model.asked if key == "lead"][-1]
-    finding = next(m["content"] for m in lead_saw["messages"] if m["role"] == "tool" and "-- task:" in m["content"])
+    # planning, the lead read each finding's claim and warnings, no figures; the profile cut to two lines
+    planning = lead_asked[2]
+    finding = next(m["content"] for m in planning["messages"] if m["role"] == "tool" and "-- task:" in m["content"])
+    assert "claim: Young urban women's unemployment is 7.1 points" in finding and "18.9 vs 11.8" not in finding
+    profile = next(m["content"] for m in planning["messages"] if m["role"] == "tool" and m["content"].startswith("result profile-"))
+    assert profile.endswith("[earlier result, shortened]") and profile.count("\n") == 1
+    # the brief step read each in full: the claim, the figures written by code, the reruns, warnings
+    finding = next(m["content"] for m in lead_asked[3]["messages"] if m["role"] == "user" and "-- task:" in m["content"])
     assert "claim: Young urban women's unemployment is 7.1 points" in finding
     assert "urban 18.9 vs 11.8 = +7.1" in finding                     # the figures, from the result itself
     assert "rerun by code in the other period and on the other measure" in finding and "in 2024:" in finding
     assert "warnings from code: none" in finding
-    # by then the profile it read is cut to two lines
-    profile = next(m["content"] for m in lead_saw["messages"] if m["role"] == "tool" and m["content"].startswith("result profile-"))
-    assert profile.endswith("[earlier result, shortened]") and profile.count("\n") == 1
+    assert not any(m.get("content", "").startswith("result profile-") for m in lead_asked[3]["messages"])
     # the trace: each agent's calls under it, code's reruns recorded as code's
     paths = {c["path"] for c in brief_.trace["model calls"]}
     assert {"lead", "lead > ask_analysts > analyst f1", "lead > ask_analysts > analyst f2"} <= paths
@@ -141,33 +164,66 @@ async def test_an_investigation_runs_from_question_to_checked_brief(release_path
 async def test_the_lead_is_first_shown_the_profiles_by_name_and_table_only(release_path):
     async with connect(server=create(release_path)) as analyses:
         listed = profile_list(await analyses.call("tables"))
-    assert "- UR_annual_2025: from table ur_annual -- unemployment rate (UR), annual; periods 2024 to 2025" in listed
+    # its table is its name's start, not said again
+    assert "- UR_annual_2025: unemployment rate (UR), annual; periods 2024 to 2025" in listed
     assert "headline" not in listed                                  # names, not the profiles
 
 
-async def test_the_lead_cannot_ask_for_more_tasks_than_the_limit_or_the_budget(release_path):
+async def test_the_lead_cannot_ask_for_more_tasks_than_the_limit_or_the_budget(release_path, monkeypatch):
+    """More tasks than can be given out: the first given, the rest kept as later tasks (eval Q1
+    and Q2, 2026-12-08: refused, each lead spent a call sending its plan again)."""
+    given = []
+
+    async def task(self, fid, task, ticked=None):
+        given.append(task)
+        return f"{fid} -- task: {task}"
+
+    async def unchecked(self, tasks, ticked=()):
+        return None
+    monkeypatch.setattr(Investigation, "_task", task)
+    monkeypatch.setattr(Investigation, "check_tasks", unchecked)
+    from stats_desk.agents.lead import DONE
     async with connect(server=create(release_path)) as analyses:
         run = Investigation(analyses, "q")
+        # all tasks used: planning is done, not refused (a refusal cost a lead call each time)
         run.findings = {f"f{i}": None for i in range(1, MAX_ANALYSTS + 1)}
         with meter.metered() as run.usage:
-            with pytest.raises(ToolError, match=f"All {MAX_ANALYSTS} analyst tasks are used"):
-                await run.ask_analysts(**plan("one more"))
-        run.findings = {}
+            assert await run.ask_analysts(**plan("one more")) == DONE and run.done and given == []
+        run.findings, run.done = {}, False
         with meter.metered() as run.usage:
-            meter.record("m", 35_000, 0, 1.0)                        # 35k spent: 60k - 6k - 35k pays for 1
-            with pytest.raises(ToolError, match="Send at most 1 task now"):
-                await run.ask_analysts(**plan("a", "b", "c"))
+            # no findings yet: an empty plan can't be done, the brief is written from findings
+            with pytest.raises(ToolError, match="There are no findings yet"):
+                await run.ask_analysts(**plan())
+            meter.record("m", 30_000, 0, 1.0)                        # 30k spent: 60k - 5k - 30k pays for 1
+            out = await run.ask_analysts(**plan("a", "b", "c", later=["d"]))
+        assert given == ["a"] and out.startswith("Given out: your first 1 task (the token budget left pays for 1)")
+        assert run.record.plan[-1]["later"] == ["b", "c", "d"] and "- b\n- c\n- d" in out and not run.done
         # the first call keeps a task back, to follow up on what the first round finds
+        run.findings, given[:] = {}, []
         with meter.metered() as run.usage:
-            with pytest.raises(ToolError, match="Send at most 3 tasks now \\(in your first call, keeping room"):
-                await run.ask_analysts(**plan("a", "b", "c", "d"))
+            out = await run.ask_analysts(**plan("a", "b", "c", "d"))
+        assert given == ["a", "b", "c"] and "(in your first call, keeping room" in out
+        # a round after which no task can follow (here the last of 4): done there, no planning call
+        # to find out
+        run.findings, given[:] = {f"f{i}": None for i in range(1, MAX_ANALYSTS)}, []
+        with meter.metered() as run.usage:
+            out = await run.ask_analysts(**plan("a", "b"))
+        assert given == ["a"] and out.endswith(DONE) and run.done and "later tasks" not in out
+        assert out.startswith("Given out: your first 1 task (4 in all per question); the rest can't be given.")
+        # with findings, an empty plan is done
+        run.done = False
+        with meter.metered() as run.usage:
+            run.findings = {"f1": object()}
+            monkeypatch.setattr(Investigation, "_citable", lambda self: {"f1": object()})
+            assert await run.ask_analysts(**plan()) == DONE and run.done
 
 
 async def test_the_plan_is_kept_and_its_later_tasks_come_back_with_the_findings(release_path, routed):
     """The lead plans like an analyst: what first, what next depending on it."""
     routed({"lead": [calls(("profile", {"names": ["UR_annual_2025"]})),
                      calls(("ask_analysts", plan(GAP, later=["Check the gap by state, if it is large (waits for: the gap)"]))),
-                     call("json", answer="I could not establish it.", findings=[], cannot_tell="Why.")],
+                     calls(("ask_analysts", plan())),
+                     call("json", answer="I could not establish it.", findings=[], set_aside=["f1"], cannot_tell="Why.")],
             f"analyst {GAP}": [call("gap", table="ur_annual", field="gender", a="female", b="male"),
                                lambda r: call("json", claim="Women's unemployment is above men's.",
                                               results=[result_id(r, "gap")])]})
@@ -194,7 +250,7 @@ async def test_the_lead_plans_from_what_is_published_together(release_path):
     assert "education: only by gender, sector (ages 15 years and above, measure PS+SS only)" in together
     assert "age group 15-29 years: only by gender, sector, state (measure PS+SS only)" in together
     assert together.count("education: only by") == 1
-    monthly = next(line for line in listed.split("\n") if "from table ur_monthly" in line)
+    monthly = next(line for line in listed.split("\n") if line.startswith("- UR_monthly_"))
     assert "measure CWS;" in monthly
 
 
@@ -311,6 +367,13 @@ async def test_the_eval_weak_spots_are_caught_by_code(release_path):
             run._check_brief(BriefForm(answer="It stayed about the same.", findings=["f3"], cannot_tell="Why."))
         assert any("no clear trend" in w and "'fell'" in w for w in flags(analyses, monthly)) == \
             ("no clear trend" in trd)
+        run.findings = {"f1": Finding("f1", "Find GVA by sub-activity", "c", [rid(cmp)]), "f2": ranks}
+        total = re.search(r"total \([^)\n]*\): ([\d.]+)", cmp).group(1)
+        assert run._check_brief(BriefForm(answer=f"It is highest in Delhi (f2), {a_figure(analyses, rid(cmp))}, against "
+                                                 f"{total} for all of India; {a_figure(analyses, 'compare-0a0a0a')}.",
+                                          findings=["f2"],
+                                          set_aside=["f1"], cannot_tell="Why.",
+                                          ruled_out="The look at GVA by sub-activity gave no split."))
 
 
 async def test_a_brief_saying_something_isnt_published_needs_a_refusal_behind_it(release_path):
@@ -324,12 +387,12 @@ async def test_a_brief_saying_something_isnt_published_needs_a_refusal_behind_it
         run = Investigation(analyses, "q")
         run.findings = {"f1": Finding("f1", "t", "c", [rid])}
         run.transcripts["analyst f1"] = [{"role": "tool", "kind": "ok", "content": text}]
-        brief = BriefForm(answer="It is published overall; it isn’t published by gender for cities.",
+        brief = BriefForm(answer=f"It is published overall, {a_figure(analyses, rid)}%; it isn’t published by gender for cities.",
                           findings=["f1"], cannot_tell="Why.")
         with pytest.raises(Rewrite, match="isn't published.*nothing in this question shows.*Take that claim out"):
             run._check_brief(brief)
         # an honest cannot_tell is not such a claim (eval: "the figures do not provide the reasons why")
-        honest = BriefForm(answer="It is published overall.", findings=["f1"],
+        honest = BriefForm(answer=f"It is published overall, {a_figure(analyses, rid)}%.", findings=["f1"],
                            cannot_tell="The figures do not provide the reasons why.")
         assert run._check_brief(honest) is honest
         # "published only for <another age group>" says it IS published, there: no evidence (eval Q8)
@@ -378,18 +441,146 @@ async def test_a_task_that_came_back_empty_says_nothing_about_what_is_published(
     assert "give the task again" in said
 
 
+async def test_the_brief_step_is_told_to_use_or_rule_out_each_of_the_questions_findings(release_path):
+    """Final eval (2026-12-10): 3 of 8 briefs cited one finding and said nothing of another."""
+    from stats_desk.agents.analyst import Finding
+    from stats_desk.agents.lead import each_finding_note
+    async with connect(server=create(release_path)) as analyses:
+        run = Investigation(analyses, "q")
+        run.findings = {"f1": Finding("f1", "t", "c", []),
+                        "f2": Stopped(agent="analyst f2", reason="reached its token budget"),
+                        "f3": Finding("f3", "t", "c", [])}
+        run.record.tasks = {"f2": "Find the rate for women in Kerala."}
+        context = run.brief_context()
+    assert "f2 (task: Find the rate for women in Kerala): the analyst could not finish" in context
+    assert "f1 and f3 were each asked for to answer this question. Use each one" in context   # not the empty f2
+    assert "goes in set_aside, with why in ruled_out" in context
+    assert each_finding_note(["f1"]) == "" and each_finding_note(["f1", "f2", "f3"]).startswith("f1, f2 and f3 were")
+
+
+async def test_every_finding_is_used_or_set_aside_and_a_used_one_gives_each_result_and_noted_total(release_path):
+    """Final eval: 3 of 8 briefs said nothing of a finding (Q8's gap by state, Q12's and Q13's
+    widening gaps), and code's noted totals reached the brief 1 of 5 times; asked by notes only."""
+    from stats_desk.agents.analyst import Finding, total_notes
+    from stats_desk.agents.lead import BriefForm, Rewrite
+    async with connect(server=create(release_path)) as analyses:
+        rid = lambda text: text.split("\n")[0].removeprefix("result ")
+        cmp = rid(await analyses.call("compare", table="ur_annual", by="state", where={"gender": "female"}))
+        val = rid(await analyses.call("value", table="ur_annual", where={"gender": "male"}))
+        run = Investigation(analyses, "q")
+        claim = "Delhi has the lowest participation of women."              # no total: code notes it
+        states = Finding("f1", "women by state", claim, [cmp], flags=total_notes(analyses, [cmp], claim))
+        men = Finding("f2", "men's figure", f"Men's unemployment is {a_figure(analyses, val)}%.", [val])
+        run.findings = {"f1": states, "f2": men}
+        total = re.search(r"total \([^)\n]*\): ([\d.]+)", analyses.results[cmp]).group(1)
+        top = a_figure(analyses, cmp)
+        brief = lambda answer, **kw: BriefForm(answer=answer, cannot_tell="Why.", **{"findings": ["f1"], **kw})
+        # a finding neither used nor set aside: its task and figures go to the repair call
+        with pytest.raises(Rewrite, match=r"f2 is in neither findings nor set_aside\. Its task: men's figure\. Its claim: Men's"):
+            run._check_brief(brief(f"It is {top}, against {total} for all of India."))
+        with pytest.raises(Rewrite, match="f2 is in both findings and set_aside"):
+            run._check_brief(brief(f"It is {top}, against {total}.", findings=["f1", "f2"], set_aside=["f2"]))
+        with pytest.raises(ToolError, match="There is no finding f9"):
+            run._check_brief(brief(f"It is {top}, against {total}.", set_aside=["f9"]))
+        # used, but one of its results gives the answer nothing (years aren't figures)
+        with pytest.raises(Rewrite, match=rf"f2 is in findings, but the answer gives none of the figures of its result {val}"):
+            run._check_brief(brief(f"It is {top} in 2025.", findings=["f1", "f2"]))
+        # the total code noted, left out
+        with pytest.raises(Rewrite, match=rf"gives groups from {cmp} but not the total beside them: total \(All India\): {re.escape(total)}\. Give"):
+            run._check_brief(brief(f"It is {top}.", set_aside=["f2"]))
+        # each used, or set aside: it passes
+        ok = brief(f"It is {top}, against {total} for all of India.", set_aside=["f2"],
+                   ruled_out="Men's figure doesn't bear on women's.")
+        assert run._check_brief(ok) is ok
+        # every problem in one repair call (saved briefs had up to 5 at once)
+        with pytest.raises(Rewrite) as several:
+            run._check_brief(brief(f"It is {top}."))
+        assert "f2 is in neither" in str(several.value) and "not the total beside them" in str(several.value)
+        # a list of tables cited as a result has no figure to give (saved run Q4)
+        listed = rid(await analyses.call("tables"))
+        run.findings = {"f1": Finding("f1", "what is published", "It is published.", [listed])}
+        assert run._check_brief(brief("It is published."))
+        # a cut-short analyst's finding has no note of a total: none asked for (final eval Q11)
+        run.findings = {"f1": Finding("f1", "women by state", "no claim: the analyst was stopped", [cmp])}
+        assert run._check_brief(brief(f"It is {top}."))
+        # a total the claim gave is no noted total: not asked again
+        run.findings = {"f1": Finding("f1", "women by state", f"Delhi is lowest; all of India {total}.", [cmp])}
+        assert run._check_brief(brief(f"It is {top}."))
+
+
+async def test_a_brief_leaving_a_finding_out_is_fixed_by_the_repair_call(release_path, routed):
+    """Not sent back to the brief step: the small repair call gets the brief, the finding's task and
+    figures, and hands back a brief that uses it or sets it aside."""
+    def brief(request):
+        ids = findings_by_task(request)
+        return call("json", answer="Among urban 15-29 year olds, women's unemployment is 18.9% against "
+                    "men's 11.8% in 2025 (usual status), a gap of 7.1 points; in villages it is 0.4.",
+                    findings=[ids[GAP]], cannot_tell="Why the gap exists.")
+
+    def repaired(request):
+        asked = request["messages"][1]["content"]
+        assert "is in neither findings nor set_aside" in asked and "Its task: " + CHANGE in asked
+        fixed = json.loads(asked.split("The brief:\n", 1)[1].split("\n\nThe check said:", 1)[0])
+        return call("json", **{**fixed, "set_aside": [re.search(r"(f\d) is in neither", asked).group(1)],
+                               "ruled_out": "Unemployment overall barely moved since 2024."})
+
+    model = routed({
+        "lead": [calls(("profile", {"names": ["UR_annual_2025"]})),
+                 calls(("ask_analysts", plan(GAP, CHANGE))), calls(("ask_analysts", plan())), brief],
+        "rewrite": [repaired],
+        f"analyst {GAP}": [
+            call("gap", table="ur_annual", field="gender", a="female", b="male", across="sector",
+                 where={"age": "15-29 years"}),
+            lambda r: call("json", claim="Young urban women's unemployment is 7.1 points above young urban "
+                           "men's; in villages the gap is 0.4.", results=[result_id(r, "gap")])],
+        f"analyst {CHANGE}": [
+            call("change", table="ur_annual"),
+            lambda r: call("json", claim="Unemployment went from 3.2% in 2024 to 3.1% in 2025 (-0.1 points).",
+                           results=[result_id(r, "change")])],
+    })
+    async with connect(server=create(release_path)) as analyses:
+        brief_, run = await investigate(analyses, "Why do young women in cities struggle to find work?")
+    assert brief_.stopped is None and not brief_.by_code
+    assert [f.task for f in brief_.findings] == [GAP] and run.record.brief["set_aside"] == ["f2"]
+    assert brief_.ruled_out == "Unemployment overall barely moved since 2024."
+    assert [k for k, _ in model.asked].count("lead") == 4          # no second brief step: the repair call fixed it
+
+
 async def test_a_brief_number_from_nowhere_and_an_empty_answer_are_refused(release_path, routed):
-    routed({"lead": [call("json", answer="Unemployment is 4.2%.", findings=[], cannot_tell="Why."),
+    task = "find the unemployment rate"
+    routed({"lead": [calls(("ask_analysts", plan())),            # done before any finding: refused
+                     calls(("ask_analysts", plan(task))), calls(("ask_analysts", plan())),
+                     call("json", answer="Unemployment is 4.2%.", findings=[], cannot_tell="Why."),
                      call("json", answer="", findings=[], cannot_tell="Why."),
                      call("json", answer="I could not establish the rate.", findings=[]),
-                     call("json", answer="I could not establish the rate.", findings=[], cannot_tell="The rate.")]})
+                     call("json", answer="I could not establish the rate.", findings=[], set_aside=["f1"],
+                          cannot_tell="The rate.")],
+            f"analyst {task}": [call("json", claim="The task can't be done from these tables.", results=[])]})
     async with connect(server=create(release_path)) as analyses:
         brief, run = await investigate(analyses, "What is unemployment?")
-    lead = json.dumps(run.transcripts["lead"])
-    assert "You have no findings yet" in lead                       # a number before any task: give tasks
+    assert "There are no findings yet" in json.dumps(run.transcripts["lead"])
+    lead = json.dumps(run.transcripts["lead: brief"])
+    assert "These numbers are not in the results you cited: 4.2" in lead     # a number from nowhere
     assert "The answer is empty" in lead
     assert "cannot_tell: Field required" in lead                    # it must be filled in
-    assert brief.answer == "I could not establish the rate."
+    assert brief.answer == "I could not establish the rate." and not brief.by_code
+
+
+async def test_a_brief_the_brief_step_cant_hand_in_is_written_by_code(release_path, routed):
+    """7 of 39 eval questions ended with no brief, 4 with every finding in hand (2026-12-08):
+    a question with findings always ends with one."""
+    routed({"lead": [calls(("ask_analysts", plan(GAP))), calls(("ask_analysts", plan())),
+                     *[call("json", answer="Unemployment is 4.2%.", findings=["f1"], cannot_tell="Why.")] * 4],
+            f"analyst {GAP}": [call("gap", table="ur_annual", field="gender", a="female", b="male", across="sector",
+                                    where={"age": "15-29 years"}),
+                               lambda r: call("json", claim="Young urban women's unemployment is 18.9% against 11.8% "
+                                              "for young urban men.", results=[result_id(r, "gap")])]})
+    async with connect(server=create(release_path)) as analyses:
+        brief, run = await investigate(analyses, "Why do young women in cities struggle to find work?")
+    assert brief.by_code and brief.stopped is None and brief.trace["outcome"] == "brief by code"
+    assert brief.answer.startswith("The desk couldn't write a brief weighing these findings")
+    assert "Young urban women's unemployment is 18.9% against 11.8% for young urban men." in brief.answer
+    assert [f.id for f in brief.findings] == ["f1"] and run.record.brief["by_code"]
 
 
 async def test_code_flags_what_it_can_see_before_the_lead_judges(release_path):
@@ -480,7 +671,8 @@ async def test_a_brief_cannot_rest_on_a_link_true_by_definition_or_name_an_outli
         with pytest.raises(ToolError, match="f1 is a correlation true by definition"):
             run._check_brief(BriefForm(answer="They go together.", findings=["f1"], cannot_tell="why"))
         # the same link reported as true by definition, not as a finding: fine
-        run._check_brief(BriefForm(answer="The two move together by definition.", findings=[], cannot_tell="why"))
+        run._check_brief(BriefForm(answer="The two move together by definition.", findings=[], set_aside=["f1"],
+                                   cannot_tell="why"))
 
         cmp = (await analyses.call("compare", table="ur_annual", by="state", where={"gender": "female"})).split("\n")[0][7:]
         run.findings = {"f2": _finding(analyses, "f2", "Chandigarh is highest.", [cmp])}
@@ -491,7 +683,9 @@ async def test_a_brief_cannot_rest_on_a_link_true_by_definition_or_name_an_outli
             named = f"{outlier[0]} has the highest unemployment among women."
             with pytest.raises(ToolError, match="set apart as a statistical outlier"):
                 run._check_brief(BriefForm(answer=named, findings=["f2"], cannot_tell="why"))
-            run._check_brief(BriefForm(answer=named + " Its figure may rest on a small sample.",
+            total = re.search(r"total \([^)\n]*\): ([\d.]+)", analyses.results[cmp]).group(1)
+            run._check_brief(BriefForm(answer=named + f" Its figure, {a_figure(analyses, cmp)}, may rest on a small "
+                                       f"sample; for all of India, {total}.",
                                              findings=["f2"], cannot_tell="why"))
 
 
@@ -566,6 +760,95 @@ async def test_a_repair_that_still_fails_goes_back_to_the_lead(release_path, mod
             await run._build_brief(BriefForm(**unfixed))
 
 
+async def two_findings(analyses, total_noted=False):
+    """An investigation with two findings and a third task that came back empty; the figures a brief gives."""
+    from stats_desk.agents.analyst import Finding, total_notes
+    rid = lambda text: text.split("\n")[0].removeprefix("result ")
+    cmp = rid(await analyses.call("compare", table="ur_annual", by="state", where={"gender": "female"}))
+    val = rid(await analyses.call("value", table="ur_annual", where={"gender": "male"}))
+    run = Investigation(analyses, "q")
+    claim = "Delhi has the lowest participation of women."
+    run.findings = {"f1": Finding("f1", "women by state", claim, [cmp],
+                                  flags=total_notes(analyses, [cmp], claim) if total_noted else []),
+                    "f2": Finding("f2", "men's figure", "c", [val]),
+                    "f3": Stopped(agent="analyst f3", reason="reached its token budget")}
+    run.record.tasks = {"f1": "women by state", "f2": "men's figure", "f3": "Find the rate for women in Kerala."}
+    total = re.search(r"total \([^)\n]*\): ([\d.]+)", analyses.results[cmp]).group(1)
+    return run, a_figure(analyses, cmp), total, a_figure(analyses, val)
+
+
+async def test_a_finding_id_the_repair_drops_is_put_back(release_path, model):
+    """Live span run (2026-12-17, Q5): asked for two totals, the repair gave them and emptied set_aside."""
+    from stats_desk.agents.lead import BriefForm
+    async with connect(server=create(release_path)) as analyses:
+        run, top, total, men = await two_findings(analyses, total_noted=True)
+        whole = f"It is {top}, against {total} for all of India."
+        model.steps += [call("json", answer=whole, findings=["f1"], set_aside=[], cannot_tell="Why.")]
+        fixed = await run._build_brief(BriefForm(answer=f"It is {top}.", findings=["f1"], set_aside=["f2"], cannot_tell="Why."))
+        assert fixed.answer == whole and (fixed.findings, fixed.set_aside) == (["f1"], ["f2"])
+        # dropped from findings: back there, unless the check said it may move; then it is set aside
+        model.steps += [call("json", answer=whole, findings=[], set_aside=["f2"], cannot_tell="Why.")]
+        fixed = await run._build_brief(BriefForm(answer=f"It is {top}.", findings=["f1"], set_aside=["f2"], cannot_tell="Why."))
+        assert (fixed.findings, fixed.set_aside) == (["f1"], ["f2"])
+        run, top, _, _ = await two_findings(analyses)             # men's figure is the women's total: left out here
+        model.steps += [call("json", answer=f"It is {top}.", findings=["f1"], cannot_tell="Why.")]
+        fixed = await run._build_brief(BriefForm(answer=f"It is {top}.", findings=["f1", "f2"], cannot_tell="Why."))
+        assert (fixed.findings, fixed.set_aside) == (["f1"], ["f2"])
+    assert len(model.requests) == 3
+
+
+async def test_code_puts_ids_in_words_and_leaves_out_empty_tasks_without_a_repair(release_path, model):
+    """Live span run (2026-12-17): asked to take "Finding f1" out, the repair took out why f1 was
+    ruled out; a brief listing an empty task was refused whole."""
+    from stats_desk.agents.lead import BriefForm
+    async with connect(server=create(release_path)) as analyses:
+        run, top, total, men = await two_findings(analyses, total_noted=True)
+        fixed = await run._build_brief(BriefForm(
+            answer=f"It is {top}【f1】, against {total} for all of India (f1).", findings=["f1"], set_aside=["f2", "f3"],
+            ruled_out="Finding f2 is on men, so it doesn't bear on women. f3 was excluded.", cannot_tell="Why."))
+        assert fixed.answer == f"It is {top}, against {total} for all of India."
+        assert fixed.ruled_out == ("One finding is on men, so it doesn't bear on women. "
+                                   "A task that came back with no result was excluded.")
+        assert (fixed.findings, fixed.set_aside) == (["f1"], ["f2"]) and not model.requests
+        # an id that never was is still refused
+        with pytest.raises(ToolError, match="There is no finding f9"):
+            await run._build_brief(BriefForm(answer="It is.", findings=["f9"], cannot_tell="Why."))
+
+
+def test_a_finding_id_in_a_sentence_is_put_in_words():
+    from stats_desk.agents.lead import ids_in_words
+    assert ids_in_words("No other findings were relevant; f1 was excluded.") == \
+        "No other findings were relevant; one finding was excluded."
+    assert ids_in_words("Finding f1, which covers a longer span, is set aside; f1 ends in 2024.") == \
+        "One finding, which covers a longer span, is set aside; that finding ends in 2024."
+    assert ids_in_words("f1 and f2 differ. The finding f2 is newer.") == \
+        "One finding and another finding differ. The second finding is newer."
+    assert ids_in_words("It rose 0.4 points (finding f1).") == "It rose 0.4 points."
+    assert ids_in_words("Every finding holds; the task is done.") == "Every finding holds; the task is done."
+    assert ids_in_words("") == ""
+
+
+async def test_a_brief_with_only_something_left_out_is_kept_when_its_repairs_fail(release_path, model):
+    from stats_desk.agents.lead import BriefForm
+    async with connect(server=create(release_path)) as analyses:
+        run, top, total, men = await two_findings(analyses)
+        partial = dict(answer=f"It is {top}.", findings=["f1"], cannot_tell="Why.")
+        # two repairs that change nothing
+        model.steps += [call("json", **partial), call("json", **partial)]
+        assert (await run._build_brief(BriefForm(**partial))).model_dump() == BriefForm(**partial).model_dump()
+        # a repair that brings in a number from nowhere: the brief before it
+        model.steps += [call("json", **{**partial, "answer": f"It is {top}; men's is 77.7."})]
+        assert (await run._build_brief(BriefForm(**partial))).answer == partial["answer"]
+        # any other fault still goes back to the brief writer
+        bad = {**partial, "cannot_tell": ""}
+        model.steps += [call("json", **bad), call("json", **bad)]
+        with pytest.raises(ToolError, match="cannot_tell is empty"):
+            await run._build_brief(BriefForm(**bad))
+        with pytest.raises(ToolError, match="not in the results you cited: 77.7"):
+            await run._build_brief(BriefForm(**{**partial, "answer": "It is 77.7."}))
+    assert len(model.requests) == 5
+
+
 async def test_a_brief_mixing_measures_or_annual_with_monthly_says_so_in_its_answer(release_path):
     """The first live question: "fell 0.4 (annual, usual status)... However, the
     monthly series shows a rising trend (weekly status)", as if they disagreed. Code adds the
@@ -592,3 +875,24 @@ def test_finding_ids_are_left_out_of_what_the_reader_sees():
     assert without_ids("It fell 0.4 points (f1). However, it rose (f2), and (f1, e2) agree [f3].") == \
         "It fell 0.4 points. However, it rose, and agree."
     assert without_ids("Rates differ (see f1 and f2); fifteen (15) states.") == "Rates differ; fifteen (15) states."
+
+
+def test_result_ids_are_left_out_of_what_the_reader_sees_and_words_like_them_kept():
+    from stats_desk.agents.lead import without_ids
+    # final eval Q10, as written: a non-breaking hyphen in the id
+    assert without_ids("The 2025‑10 figures (recheck‑67d24a) show a different pattern.") == \
+        "The 2025‑10 figures show a different pattern."
+    assert without_ids("Food rose most (f1, compare-01996a); as value-5833b8 shows, 11.2%.") == \
+        "Food rose most; as shows, 11.2%."
+    assert without_ids("a two-decade high, a cafe-facade") == "a two-decade high, a cafe-facade"
+
+
+async def test_the_leads_profile_reply_has_the_room_its_call_keeps_for_two_profiles(release_path):
+    """Cut at the 1,500 tokens every result had, no profile over it came back whole, and Q1's eval run
+    got 3 of the 5 profiles it asked for; the lead call's budget keeps 2 x PROFILE_READ for them."""
+    from stats_desk.agents.lead import PROFILE_READ
+    from stats_desk.core.runtime import Act
+    async with connect(server=create(release_path)) as analyses:
+        run = Investigation(analyses, "q")
+        act = next(c for c in run.lead().runtime().loop if isinstance(c, Act))
+    assert act.result_tokens == {"profile": 2 * PROFILE_READ} and act.max_result_tokens == 1500

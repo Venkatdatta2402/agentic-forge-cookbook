@@ -79,7 +79,8 @@ def gap_question():
                     "men's 11.8% in 2025, a gap of 7.1 points.", findings=[findings_by_task(request)[GAP]],
                     cannot_tell="Why the gap exists.")
     return {
-        "lead": [calls(("profile", {"names": ["UR_annual_2025"]})), calls(("ask_analysts", plan(GAP))), brief],
+        "lead": [calls(("profile", {"names": ["UR_annual_2025"]})), calls(("ask_analysts", plan(GAP))),
+                 calls(("ask_analysts", plan())), brief],
         f"analyst {GAP}": [
             call("gap", table="ur_annual", field="gender", a="female", b="male", across="sector",
                  where={"age": "15-29 years"}),
@@ -88,8 +89,14 @@ def gap_question():
     }
 
 
+NO_TASK = "find what the figures say"
+
+
 def no_numbers(answer="The figures can't answer that."):      # "not published" would need a refusal
-    return {"lead": [call("json", answer=answer, findings=[], cannot_tell="Anything about why.")]}
+    """A question its one task can't answer: planned, done, and a brief with no numbers."""
+    return {"lead": [calls(("ask_analysts", plan(NO_TASK))), calls(("ask_analysts", plan())),
+                     call("json", answer=answer, findings=[], set_aside=["f1"], cannot_tell="Anything about why.")],
+            f"analyst {NO_TASK}": [call("json", claim="The tables can't answer this task.", results=[])]}
 
 
 async def test_a_question_streams_its_steps_and_saves_its_whole_record(release_path, routed):
@@ -109,9 +116,10 @@ async def test_a_question_streams_its_steps_and_saves_its_whole_record(release_p
         # what the page draws: every model call starts and ends, code's reruns, the finding's figures
         updates = [d for e, d in got if e == "step"]
         thoughts = [d for d in updates if d["kind"] == "thought"]
-        # the lead's 3, the grouping calls on the question and the task (both name a gender and a
-        # sector), the task's indicator boxes, the analyst's 2
-        assert len(thoughts) == len([d for d in updates if d["kind"] == "thinking"]) == 8
+        # the lead's 4 (profiles, tasks, done, the brief step's), the question's groups of
+        # indicators (PLFS has two: rates, earnings), the grouping calls on the question and the
+        # task (both name a gender and a sector), the task's indicator boxes, the analyst's 2
+        assert len(thoughts) == len([d for d in updates if d["kind"] == "thinking"]) == 10
         assert {d["who"] for d in thoughts} == {"lead", "f1"}
         assert any(d["kind"] == "call" and d["who"] == "code" and d["tool"] == "recheck" for d in updates)
         found = next(d for d in updates if d["kind"] == "finding")
@@ -119,14 +127,18 @@ async def test_a_question_streams_its_steps_and_saves_its_whole_record(release_p
         assert all(k.startswith("rerun by code: gap on ur_annual") for k in found["elsewhere"]) and found["elsewhere"]
         brief_id = got[0][1]["id"]
         shown = (await c.get(f"/briefs/{brief_id}")).json()
+        kept = (await c.get(f"/briefs/{brief_id}/steps")).json()["steps"]
+    # every step the page was shown is kept, in order, each at its second into the run: the replay's
+    assert [s["step"] for s in kept] == updates and shown["replayable"] is True
+    assert all(0 <= a["t"] <= b["t"] for a, b in zip(kept, kept[1:]))
     assert sum(d["tokens"] for d in thoughts) == Record.from_doc(store.docs[brief_id]).usage["total"]
     assert shown["status"] == "done" and "18.9%" in shown["answer"] and shown["figures_from"]
     assert shown["findings"][0]["finding"]["claim"].startswith("Young urban women") and "transcripts" not in shown
     # the record keeps everything: every agent's messages, every task, every result
     record = Record.from_doc(store.docs[brief_id])
-    assert set(record.transcripts) == {"lead", "analyst f1"} and record.tasks == {"f1": GAP}
+    assert set(record.transcripts) == {"lead", "lead: brief", "analyst f1"} and record.tasks == {"f1": GAP}
     assert record.plan[0]["approach"] and record.plan[0]["tasks"] == {"f1": GAP}           # the plan, kept
-    assert any(i.startswith("gap-") for i in record.results) and record.usage["calls"] == 8       # the grouping and indicator calls too
+    assert any(i.startswith("gap-") for i in record.results) and record.usage["calls"] == 10      # the small calls too
     assert KEY not in json.dumps(store.docs)                     # the key is never kept
     assert app.state.desk.active == 0 and store.leases == {}     # its slot and its key are free again
 
@@ -137,7 +149,7 @@ async def test_a_follow_up_can_cite_the_earlier_findings_without_asking_again(re
     async with client(app) as c:
         first = events_of((await c.post("/questions", json={"question": QUESTION},
                                          headers={"X-Groq-Key": KEY})).text)[0][1]["id"]
-        model = routed({"lead": [call("json", answer="For young urban women it was 18.9% in 2025.",
+        model = routed({"lead": [calls(("ask_analysts", plan())), call("json", answer="For young urban women it was 18.9% in 2025.",
                                       findings=["e1"], cannot_tell="Why.")]})
         r = await c.post("/questions", json={"question": "And what was it for women exactly?", "follow_up_of": first},
                          headers={"X-Groq-Key": KEY})
@@ -224,11 +236,12 @@ async def test_free_questions_start_on_the_key_with_most_left_and_count_what_the
         got = events_of((await c.post("/questions", json={"question": QUESTION})).text)
         assert got[-1][0] == "brief"
         left = (await c.get("/health")).json()["free_keys_tokens_left"]
-    # it started on b (most left): its first call, reading the question's groups (they name a
-    # gender and a sector), went on b; the lead's, on the same model, borrowed a, the idle free
-    # key with more room in its minute (QuestionKeys.pick). Each count went up by what its call
-    # used (300 + 40)
-    assert left == [50_000 - 340, 200_000 - 340]
+    # it started on b (most left): its first calls, ticking the question's groups of indicators
+    # (PLFS's rates and earnings) and reading its groups of people (they name a gender and a
+    # sector), went on b; the lead's, on the same model, borrowed a, the idle free key with more
+    # room in its minute (QuestionKeys.pick), and so on, call by call. Each count went up by what
+    # its calls used (the stubs: 300 + 40 a call, 300 + 60 for two tool calls)
+    assert left == [50_000 - 1_360, 200_000 - 1_060]
     # a key under 20,000 left isn't started on; with both so, the free questions are used up
     await store.add_usage(f"tokens-{account_of(free[0])}", 40_000)
     await store.add_usage(f"tokens-{account_of(free[1])}", 190_000)
@@ -331,8 +344,10 @@ async def test_a_resumed_question_starts_from_what_it_had(release_path, routed):
                                            headers={"X-Groq-Key": KEY})).text)[0][1]["id"]
     record = Record.from_doc(store.docs[brief_id])
     record.status, record.findings["f2"], record.tasks["f2"] = "stopped", None, "how did it change since 2024"
+    first = len(record.steps)
+    record.steps[-1]["t"] = 100.0                                    # the first run ended at its 100th second
     await store.save(brief_id, record.to_doc())
-    model = routed({"lead": [lambda r: call("json", answer="Young urban women's unemployment is 18.9%.",
+    model = routed({"lead": [calls(("ask_analysts", plan())), lambda r: call("json", answer="Young urban women's unemployment is 18.9%.",
                                             findings=["f1"], cannot_tell="Why.")]})
     async with client(app) as c:
         got = events_of((await c.post(f"/briefs/{brief_id}/resume", headers={"X-Groq-Key": KEY})).text)
@@ -340,7 +355,9 @@ async def test_a_resumed_question_starts_from_what_it_had(release_path, routed):
     seen = next(r for who, r in model.asked if who == "lead")["messages"][1]["content"]
     assert "had to stop partway" in seen and "f1 -- task: " + GAP in seen
     assert "- how did it change since 2024" in seen                   # unfinished: listed, not a finding
-    async with client(app) as c:                                     # done now: nothing to carry on
+    steps = Record.from_doc(store.docs[brief_id]).steps               # the carried-on run's steps go on after
+    assert len(steps) > first and all(s["t"] >= 100.0 for s in steps[first:])
+    async with client(app) as c:                                    # done now: nothing to carry on
         assert (await c.post(f"/briefs/{brief_id}/resume", headers={"X-Groq-Key": KEY})).status_code == 409
 
 
@@ -357,7 +374,11 @@ async def test_a_failed_question_says_why_in_plain_words_and_is_saved(release_pa
 
 
 async def test_closing_the_page_stops_the_question_and_keeps_what_it_had(release_path, model):
+    from stubs import call
+
     async def slow(**request):
+        if request.get("tools") and request["tools"][0]["function"]["name"] == "groups":    # the quick tick first
+            return call("groups", ticked=request["tools"][0]["function"]["parameters"]["properties"]["ticked"]["items"]["enum"]), {}
         await asyncio.sleep(3600)
     model.create = slow
     app, store = make(release_path)
@@ -443,6 +464,13 @@ async def test_pages_that_spend_no_tokens(release_path):
         assert [e["id"] for e in (await c.get("/examples")).json()] == ["pub"]
         assert (await c.get("/briefs/priv")).json()["answer"] == "B."       # by its link only
         assert (await c.get("/briefs/nope")).status_code == 404
+        assert (await c.get("/briefs/nope/steps")).status_code == 404
+        # a brief saved before steps were kept: it loads, with nothing to replay
+        old = pub.to_doc()
+        old["record"] = json.dumps({k: v for k, v in json.loads(old["record"]).items() if k != "steps"})
+        await store.save("old", old | {"id": "old"})
+        assert (await c.get("/briefs/old")).json()["replayable"] is False
+        assert (await c.get("/briefs/old/steps")).json() == {"steps": []}
         assert "UR_annual_2025" in (await c.get("/profiles")).json()["profiles"]
         assert (await c.get("/profiles/UR_annual_2025")).json()["text"].startswith("PROFILE unemployment rate")
         assert (await c.get("/profiles/nope")).status_code == 404
@@ -450,6 +478,7 @@ async def test_pages_that_spend_no_tokens(release_path):
         page = await c.get("/")
         assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
         assert "<title>Stats Desk</title>" in page.text and 'fetch("/free")' in page.text
+        assert "/steps`" in page.text and "Replay how it ran" in page.text       # a saved run replays
         assert "{{" not in page.text                            # every mark filled from the descriptions
 
 
@@ -584,3 +613,51 @@ async def test_analysts_hitting_a_dry_key_at_once_switch_it_only_once(monkeypatc
     finally:
         llm.set_governor(previous)
     assert [r.content for r in replies] == ["ok"] * 3 and asked == ["a"] and keys.key == "b"
+
+
+async def test_eval_runs_on_the_free_keys_use_both_and_drop_a_dry_one(release_path, groq, monkeypatch):
+    """evals/collect_runs.py --free-keys: a run borrows the other free key call by call, as a lone
+    free question does; a key whose day is spent is left for the rest of the collection."""
+    import sys
+    from pathlib import Path
+
+    from stats_desk.analysis import client as analysis_client
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from evals.collect_runs import FreeKeys, collect
+
+    real = analysis_client.connect
+    monkeypatch.setattr(analysis_client, "connect", lambda: real(server=create(release_path)))
+    free = ["gsk_free_org_a", "gsk_free_org_b"]
+    groq(gap_question())
+    record = await collect(QUESTION, "Q1", FreeKeys(free))
+    assert record["brief"]["answer"].startswith("Among urban 15-29 year olds")
+    assert set(FakeGroq.calls) == set(free)
+    keys = FreeKeys(free)
+    groq(gap_question(), dry={"gsk_free_org_a"})
+    record = await collect(QUESTION, "Q1", keys)
+    assert record["brief"]["answer"] and keys.spent == {"gsk_free_org_a"} and FakeGroq.calls[-1] == "gsk_free_org_b"
+
+
+async def test_an_eval_run_is_kept_for_the_app_to_open_and_replay(release_path, groq, monkeypatch, tmp_path):
+    """evals/collect_runs.py saves each run's record to the file store, with its steps."""
+    import sys
+    from pathlib import Path
+
+    from stats_desk.analysis import client as analysis_client
+    from stats_desk.api.store import FileStore
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from evals.collect_runs import FreeKeys, collect
+
+    real = analysis_client.connect
+    monkeypatch.setattr(analysis_client, "connect", lambda: real(server=create(release_path)))
+    groq(gap_question())
+    run = await collect(QUESTION, "Q1", FreeKeys(["gsk_free_org_a"]), FileStore(tmp_path), release="r")
+    app, _ = make(release_path, FileStore(tmp_path))          # the app, started later on the same folder
+    async with client(app) as c:
+        shown = (await c.get(f"/briefs/{run['brief_id']}")).json()
+        steps = (await c.get(f"/briefs/{run['brief_id']}/steps")).json()["steps"]
+    assert shown["status"] == "done" and shown["answer"] == run["brief"]["answer"] and shown["replayable"]
+    assert shown["free"] and shown["release"] == "r"
+    said = [s["step"]["step"] for s in steps]
+    assert said[0] == "Listing the published tables for the lead" and said[-1] == "The lead is writing the brief"
+    assert all(0 <= a["t"] <= b["t"] for a, b in zip(steps, steps[1:]))

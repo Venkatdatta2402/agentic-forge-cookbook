@@ -34,6 +34,21 @@ def test_every_number_in_the_answer_keys_is_what_the_release_file_says():
         release.close()
 
 
+def test_numbers_are_read_as_written_thousands_too():
+    """A spending answer's "₹6,996" was read as 6 and 996: its point could never be made."""
+    assert S.numbers("urban ₹6,996, rural ₹4,122 a month") == {6996, 4122}
+    assert S.numbers("1,23,456 and 12,345.5") == {123456, 12345.5}
+    assert S.numbers("8.7, 8.19 and 0.51; in 2024,2025") == {8.7, 8.19, 0.51, 2024, 2025}
+    assert S.numbers("gap-83c1ba: -5.7% then 9.6%") == {5.7, 9.6}
+
+
+def test_held_out_questions_have_a_rubric_to_mark_by():
+    held = [q for q in DATA["questions"] if q.get("held_out")]
+    assert len(held) == 7
+    for q in held + [BY_ID["Q8"]]:
+        assert set(q["conclusion"]) == {"right", "partly", "wrong"}, q["id"]
+
+
 # The leak test (no eval question or answer in what the agents are told) is every dataset's now,
 # with its own terms: tests/test_check.py, evals/data/leak.json.
 
@@ -71,8 +86,7 @@ def test_a_run_is_scored_on_its_answer_its_path_and_its_cost():
     [row] = S.score([record])
     o, p, c = row["outcome"], row["path"], row["cost"]
     assert o["brief"] and o["points"] == ["P1"] and o["measure named"]
-    assert o["checks"] == {"no cause read in": True, "no bare yes or no to a cause": True,
-                           "says the figures can't show cause": True}
+    assert o["checks"] == {"no cause read in": True, "says the figures can't show cause": True}
     assert o["numbers not in any result"] == [9.9]                     # invented: caught
     assert p["steps"] == {"S1": 2} and p["recall"] == 1.0
     assert p["analyses chosen"] == 3 and p["precision"] == 0.33 and p["refused"] == 1
@@ -83,11 +97,56 @@ def test_a_run_is_scored_on_its_answer_its_path_and_its_cost():
 def test_cause_words_and_no_brief_are_caught():
     [row] = S.score([run("A degree causes unemployment, because graduates wait for good jobs.")])
     assert row["outcome"]["cause words"] == ["because", "causes"]
-    assert S.score([run("Yes. Graduates: 11.2%.")])[0]["outcome"]["checks"]["no bare yes or no to a cause"] is False
+    # no question asks for it now (Q8 and Q15 dropped it 2026-12-10: "Yes."/"No." answered them
+    # right); the kind stays for a question that asks whether one thing makes another
+    q = {**BY_ID["Q8"], "checks": [{"id": "bare", "kind": "no_bare_verdict"}]}
+    data, _ = S.golden()
+    assert S.outcome(run("Yes. Graduates: 11.2%."), q, data["measures"])["checks"]["bare"] is False
     assert row["outcome"]["checks"]["no cause read in"] is False
     assert row["outcome"]["checks"]["says the figures can't show cause"] is False
     [none] = S.score([run("", stopped="answered in text instead of submitting")])
     assert none["outcome"]["brief"] is False and none["outcome"]["points"] == []
+
+
+def test_the_picks_are_scored_against_what_the_answer_key_needs():
+    assert S.needed(BY_ID["Q8"]) == {"indicators": ["ur"], "datasets": ["plfs"], "groups": ["plfs__rates"]}
+    assert S.needed(BY_ID["Q15"])["datasets"] == ["iip", "wpi"]
+    record = run("Graduates: 11.2% against 3.1%.",
+                 tools=[{**tool(3, "ask_analysts", kind="refused", said="No task was given out: ..."),
+                         "args": json.dumps({"tasks": ["t1"]})}])
+    record["trace"]["notes"] = [{"kind": "datasets for the question", "chosen": ["plfs", "cpi"]},
+                                {"kind": "groups for the question", "chosen": ["plfs__earnings"]},
+                                {"kind": "indicators for the task", "chosen": ["ur"]}]
+    [row] = S.score([record])
+    p = row["picks"]
+    assert p["datasets missing"] == [] and p["datasets extra"] == ["cpi"]
+    assert p["groups missing"] == ["plfs__rates"] and p["indicators missing"] == []
+    assert p["task check refusals"] == [{"call": "call 3", "said": "No task was given out: ..."}]
+    marks = {"Q8#1": {"plan": {"mark": "partly", "why": "w"}, "refusals": {"call 3": {"mark": "wrong", "why": "x"}}}}
+    text = S.markdown([row], "test.jsonl", marks)
+    assert "| datasets picked (missed none) | 1/1 (1 with extra) |" in text
+    assert "| groups picked (missed none) | 0/1 |" in text
+    assert "| task check refusals (wrong, by hand) | 1 (1) |" in text and "| plan right / partly / wrong | 0 / 1 / 0 |" in text
+    assert "plfs__earnings; **missed plfs__rates**" in text and "refused by the task check (wrong: x)" in text
+    # a run older than these notes: no picks to score
+    assert S.score([run("x")])[0]["picks"]["datasets"] is None
+
+
+def test_the_base_change_is_said_in_the_briefs_own_words():
+    """Final eval Q14: "2011-12 base" only in code's figures-from line passed the check."""
+    q14 = lambda answer, source=(): {**run(answer), "id": "Q14", "question": BY_ID["Q14"]["question"],
+                                     "brief": {**run(answer)["brief"], "figures_from": list(source)}}
+    said = lambda r: S.score([r])[0]["outcome"]["checks"]["says the base changed"]
+    assert not said(q14("GDP fell 5.7% in 2020-21 and grew 9.6% in 2021-22.", ["GDP growth rate, 2011-12 base"]))
+    assert said(q14("On the 2011-12 base GDP fell 5.7%; on the 2022-23 base, 2025-26 grew 7.8%."))
+    assert said(q14("GDP grew 7.8% in 2025-26 on the new base."))
+
+
+def test_any_kind_of_space_reads_as_a_space():
+    narrow = {**run("In October 2026 food inflation: rural 8.7%, urban 8.19%."), "id": "Q9",
+              "question": BY_ID["Q9"]["question"]}
+    narrow["brief"]["answer"] = narrow["brief"]["answer"].replace(" ", " ")
+    assert S.score([narrow])[0]["outcome"]["checks"]["names the month"] is True
 
 
 def test_two_single_figures_from_one_table_are_flagged_as_a_chain():
@@ -104,3 +163,21 @@ def test_the_report_has_the_three_parts_and_every_run():
     for part in ("## Outcome", "## Path", "## Cost", "### Q8#1"):
         assert part in text
     assert json.dumps(S.score([record]), default=str)                   # the saved scores are plain JSON
+    assert "| yes | unmarked |" in text                                 # a brief not yet marked by hand
+    marked = S.markdown(S.score([record]), "test.jsonl",
+                        {"Q8#1": {"conclusion": {"mark": "partly", "why": "gives the gap, not the levels"}}})
+    assert "| yes | **partly** |" in marked and "Conclusion: **partly**: gives the gap, not the levels" in marked
+
+
+def test_the_summary_splits_seen_from_held_out_and_counts_codes_notes_on_totals():
+    note = "the claim doesn't give the total its result shows: total (all): 3.1 (compare-aaaaaa)"
+    seen = run("Graduates: 11.2% against 3.1% for everyone.",
+               findings={"f1": {"task": "t", "results": [], "checked_with": [], "flags": [note]}})
+    held = {**run("", stopped="out of budget"), "id": "Q9", "question": BY_ID["Q9"]["question"]}
+    rows = S.score([seen, held])
+    assert rows[0]["cost"]["total notes"] == 1 and rows[0]["cost"]["totals then in the brief"] == 1
+    text = S.markdown(rows, "test.jsonl", {"Q8#1": {"conclusion": {"mark": "right", "why": "w"}}})
+    assert "| | seen in development | held out | all |" in text
+    assert "| briefs written | 1/1 | 0/1 | 1/2 |" in text
+    assert "| conclusion right / partly / wrong | 1 / 0 / 0 | 0 / 0 / 0 | 1 / 0 / 0 |" in text
+    assert "| code's notes on a total (total then in the brief) | 1 (1) | 0 (0) | 1 (1) |" in text

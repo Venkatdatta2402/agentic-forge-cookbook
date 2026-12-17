@@ -44,8 +44,11 @@ class Dataset:
         # the values a source row may give for a total (an empty religion is "all")
         self.total_values = {f: {x["total"], None} if x.get("empty_is_total") else {x["total"]}
                              for f, x in d.items() if "total" in x}
+        # shares: groups adding to 100 (PLFS's workers by industry), with no total (MoSPI's "all" is
+        # 100 by definition) and no default: a request names some, or goes across them
+        self.shares = tuple(f for f, x in d.items() if x.get("role") == "share")
         # dimensions with no total, which a request always sets or gets the default of
-        self.settings = tuple(f for f, x in d.items() if "total" not in x)
+        self.settings = tuple(f for f, x in d.items() if "total" not in x and f not in self.shares)
         self.defaults = {f: x["default"] for f, x in d.items() if "default" in x}
         # the settings by kind (their `role`), any number of each, or none (CPI): a measure's
         # values are different measures (a figure on one is never set against one on another; a
@@ -65,7 +68,25 @@ class Dataset:
         self.words = {k: i["words"] for k, i in self.indicators.items()}
         self.units = {k: i["unit"] for k, i in self.indicators.items()}
         self.short = {k: k.upper() for k in self.indicators}
-        self.by_code = {i["code"]: k for k, i in self.indicators.items()}
+        self.by_code = {c: k for k, i in self.indicators.items() for c in (i["code"] if isinstance(i["code"], list) else [i["code"]])}
+        self.groups = self._groups(data)
+
+    def _groups(self, data) -> dict:
+        """{group: {name, holds, indicators}}: what a question ticks inside the dataset
+        (agents/choosing.py). A description without `[groups]` is one group, the whole dataset,
+        and needs no second tick. With them, every indicator names its `group`."""
+        declared = data.get("groups")
+        if not declared:
+            return {self.key: {"name": self.name, "holds": self.holds, "indicators": list(self.indicators)}}
+        out = {k: {"name": g["name"], "holds": g["holds"], "indicators": []} for k, g in declared.items()}
+        for k, i in self.indicators.items():
+            if i.get("group") not in out:
+                raise ValueError(f"{self.key}: indicator {k} names no group of [groups] ({i.get('group')!r})")
+            out[i["group"]]["indicators"].append(k)
+        empty = [k for k, g in out.items() if not g["indicators"]]
+        if empty:
+            raise ValueError(f"{self.key}: groups with no indicator: {empty}")
+        return out
 
     @property
     def unit(self) -> str:
@@ -91,8 +112,10 @@ class Dataset:
                 **{f"ex_{k}": v if isinstance(v, str) else json.dumps(v) for k, v in self.examples.items()}}
 
 
-# what a dimension shared by two datasets must say the same in both
-SHARED = ("total", "empty_is_total", "role", "default", "plural", "across")
+# what a dimension shared by two datasets must say the same in both. `within` too: a hierarchy's
+# level read from one description would rewire the other's (WPI's group, inside its major group,
+# would have taken CPI's group out of its division), so WPI names its levels its own
+SHARED = ("total", "empty_is_total", "role", "default", "plural", "across", "within")
 
 
 class Catalog:
@@ -126,6 +149,7 @@ class Catalog:
         self.words, self.units, self.short = merged("words"), merged("units"), merged("short")
         self.indicators = merged("indicators")
         self.settings = tuple(dict.fromkeys(f for ds in self.datasets for f in ds.settings))
+        self.shares = tuple(dict.fromkeys(f for ds in self.datasets for f in ds.shares))
         self.small_groups = {f for ds in self.datasets for f in ds.small_groups}
         # a field shared by two datasets has one role in both (SHARED), so each is one kind
         self.measures = tuple(dict.fromkeys(f for ds in self.datasets for f in ds.measures))
@@ -149,8 +173,12 @@ class Words:
     """What the instructions say of the datasets a desk answers from, in one place: of one dataset,
     its own words (PLFS alone reads as it always did); of several, each named."""
 
-    def __init__(self, datasets):
+    def __init__(self, datasets, indicators=None):
         self.datasets = list(datasets)
+        # the indicators the question needs, of these datasets (the groups ticked, choosing.py):
+        # what the lead's profile list and the analysts' tables are drawn from. All when None
+        every = [k for d in self.datasets for k in d.indicators]
+        self.indicators = every if indicators is None else [k for k in every if k in set(indicators)]
         one = self.one = self.datasets[0] if len(self.datasets) == 1 else None
         self.publisher = " and ".join(dict.fromkeys(d.publisher for d in self.datasets))     # MoSPI
         self.examples = self.datasets[0].examples          # the first's (PLFS's): they show how to ask
@@ -163,7 +191,9 @@ class Words:
         # the units figures are quoted in: "%" when every indicator is a rate; CPI alone has an
         # index too (one dataset's units can differ: it used to ask for its one unit, and CPI had none)
         units = {u for d in self.datasets for u in d.units.values()}
-        self.unit = "%" if units == {"%"} else "%, none for an index,"
+        said = [w for u, w in (("%", "%"), ("", "none for an index"), ("₹", "₹ for an amount in rupees"), ("₹ crore", "₹ crore for an amount in crores of rupees"),
+                                         ("kg", "kg for a quantity in kilograms")) if u in units]
+        self.unit = "%" if units == {"%"} else ", ".join(said) + ","
         if one:
             self.about = f"{one.subject}: {one.publisher}'s {one.name}, with {one.holds}"
             self.analyst_about = f"{one.subject} ({one.publisher}'s {one.name})"
@@ -191,7 +221,10 @@ def load(key: str) -> Dataset:
     return Dataset(tomllib.loads((HERE / f"{key}.toml").read_text(encoding="utf-8")))
 
 
-DATASETS = {key: load(key) for key in ("plfs", "cpi")}
+# every description in this folder (_template.toml is none; tests/test_check.py fails on one left
+# out). The order: the first's examples show how to ask when a desk answers from several; build
+# order follows `conform_to` whatever this says. Adding a dataset: README.md
+DATASETS = {key: load(key) for key in ("plfs", "cpi", "nas", "iip", "wpi", "hces", "cpialrl")}
 DATASET = DATASETS["plfs"]
 CATALOG = Catalog(DATASETS.values())
 # what the instructions say: of every dataset the desk answers from

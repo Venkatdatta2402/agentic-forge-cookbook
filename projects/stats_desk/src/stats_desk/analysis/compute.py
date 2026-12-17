@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from ..datasets import CATALOG
 from ..release.stats import correlate, outliers
 from . import periods
-from .data import BAND_FIELDS, CONTAINS, TOTAL
+from .data import BAND_FIELDS, CONTAINS, TOTAL, contains_others
 
 # Where a far-off group may be noise: the small territories (Lakshadweep, Andaman & Nicobar,
 # Chandigarh) are states surveyed with small samples. In other fields a far-off group is a real,
@@ -55,12 +55,13 @@ class Spread:
     def width(self):
         return self.core[self.hi] - self.core[self.lo]
 
-    def text(self, fmt=num):
+    def text(self, fmt=num, width=lambda w: f"{w:.1f} points"):
+        """`fmt`: how a group's figure is written; `width`: how the range is (a table's `scatter`)."""
         if self.width == 0:
             return f"{len(self.rankable)} groups, all {fmt(self.core[self.lo])}"
         line = (f"{len(self.rankable)} groups; " + ("without outliers: " if self.outliers else "")
                 + f"lowest {self.lo} {fmt(self.core[self.lo])}, highest {self.hi} {fmt(self.core[self.hi])}, "
-                  f"range {self.width:.1f} points")
+                  f"range {width(self.width)}")
         if self.outliers:
             line += "; statistical outliers (possibly small samples): " + ", ".join(
                 f"{k} {fmt(self.named[k])}" for k in self.outliers)
@@ -70,7 +71,7 @@ class Spread:
 def spread(f, named: dict, t=None) -> Spread | None:
     """`t`: the table the groups are from, whose own dataset says whether a far-off group of `f`
     may be a small sample (PLFS's states do, as a survey); without it, any dataset's word."""
-    rankable = {k: x for k, x in named.items() if k not in CONTAINS.get(f, {})}
+    rankable = {k: x for k, x in named.items() if not contains_others(f, k, named)}
     if len(rankable) < 2:
         return None
     small = t.small_groups if t is not None else NOISY_SMALL_GROUPS
@@ -104,14 +105,15 @@ def changes(t, s, by, period) -> dict:
     return {k: (before[k], now[k]) for k in now if k in before}
 
 
-def streak(values: dict) -> dict | None:
+def streak(values: dict, freq) -> dict | None:
     """The run of moves in one direction that the latest period ends: {"direction", "moves",
-    "from"}. A period not published breaks it: what happened across it is not known."""
+    "from"}. A period not published breaks it: what happened across it is not known. `freq`: the
+    table's frequency (a period's shape can't always tell: "2011-12" is a month and a split year)."""
     order = list(values)
     moves = 0
     direction = None
     for p, q in zip(reversed(order[:-1]), reversed(order[1:])):
-        if periods.of(p).next(p) != q:
+        if freq.next(p) != q:
             break
         d = values[q] - values[p]
         step = "rose" if d > 0 else "fell" if d < 0 else None
@@ -121,11 +123,10 @@ def streak(values: dict) -> dict | None:
     return {"direction": direction, "moves": moves, "from": start} if moves else None
 
 
-step = periods.step                 # a period's place on a time line, one apart from the next
-missing = periods.missing           # the periods not published between the first and last
+missing = periods.missing           # the periods not published between the first and last (a frequency's)
 
 
-def trend_line(values: dict) -> dict:
+def trend_line(values: dict, freq) -> dict:
     """The straight line through the values (least squares), months or years apart as they are,
     so a month not published leaves its gap. {"per": slope a period, "over": change along the
     line from the first period to the last, "scatter": how far the values usually sit from the
@@ -134,8 +135,8 @@ def trend_line(values: dict) -> dict:
     The change along the line is judged against the scatter, not against the typical move from
     one month to the next: on All-India unemployment (2025-04 to 2026-09) the months sit about
     0.3 from the line, with a seasonal rise each May-June, so a -0.2 change along it is no trend,
-    though it is twice a typical monthly move (0.1)."""
-    xs, ys = [step(p) for p in values], list(values.values())
+    though it is twice a typical monthly move (0.1). `freq`: the table's frequency."""
+    xs, ys = [freq.step(p) for p in values], list(values.values())
     mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
     sxx = sum((x - mx) ** 2 for x in xs)
     per = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx if sxx else 0.0
@@ -154,9 +155,10 @@ def trend_verdict(line: dict) -> str:
     return f"slightly {way}" if abs(over) <= 2 * scatter else way
 
 
-def against_history(values: dict) -> str | None:
+def against_history(values: dict, fmt=num) -> str | None:
     """The latest value against the earlier ones: "the highest since 2025-06", "the lowest of the
-    series", or None when it equals the period before."""
+    series", or None when it equals the period before. `fmt`: how a figure is written (a
+    table's `val`: "₹6,246" for an amount)."""
     order = list(values)
     if len(order) < 2:
         return None
@@ -166,7 +168,7 @@ def against_history(values: dict) -> str | None:
     up = latest > before
     for p in reversed(order[:-1]):
         if (values[p] >= latest) if up else (values[p] <= latest):
-            return f"the {'highest' if up else 'lowest'} since {p} ({num(values[p])})"
+            return f"the {'highest' if up else 'lowest'} since {p} ({fmt(values[p])})"
     return f"the {'highest' if up else 'lowest'} of the series"
 
 

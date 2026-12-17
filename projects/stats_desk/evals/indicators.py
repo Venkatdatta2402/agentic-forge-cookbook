@@ -1,4 +1,4 @@
-﻿"""SPENDS TOKENS (a little, on the grouping model). A task's indicator tick-box call
+"""SPENDS TOKENS (a little, on the grouping model). A task's indicator tick-box call
 (agents/choosing.py `indicators_for`) on its own, on data/indicators.json: saved tasks, with what
 their analysts used, and new ones naming an indicator in words off its list. For each task, the
 indicators the analyst would be shown (ticked plus named by the words, as analyst.tables_for
@@ -77,7 +77,8 @@ def main(argv):
     rows = asyncio.run(run(todo, repeat, out))
     n = len(rows)
     print(f"\n{n} calls: a needed indicator not shown {sum(bool(r['missing']) for r in rows)} "
-          f"(today's rule, option c: {sum(bool(r['words_missing']) for r in rows)}); reply not read "
+          f"(today's rule, option c: {sum(bool(r['words_missing']) for r in rows)}); ticked none "
+          f"{sum(r['ticked'] is None for r in rows)} (the words then choose: a 'shown' that passes hides it); reply not read "
           f"{sum(not r['read'] for r in rows)}; ~{sum(r['tokens'] for r in rows) // max(n, 1)} tokens a call; "
           f"indicators shown a task {sum(len(r['shown']) for r in rows) / max(n, 1):.1f} "
           f"(today's rule {sum(len(r['words_shown']) for r in rows) / max(n, 1):.1f})")

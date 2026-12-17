@@ -52,8 +52,16 @@ class Scripted:
     async def create(self, **request):
         self.requests.append(request)
         if _tool(request) == "indicators" and not (self.steps and _called(self.steps[0]) == "indicators"):
-            boxes = request["tools"][0]["function"]["parameters"]["required"]
-            return call("indicators", **dict.fromkeys(boxes, False)), {}
+            return call("indicators", ticked=[]), {}
+        # a question's groups of indicators (not the task check's "groups"), unless the script
+        # says: every group ticked
+        # (a "groups" step with a `groups` list is the other call of that name: a question's or
+        # task's names sorted into groups, agents/grouping.py)
+        from stats_desk.agents.choosing import GROUP_INSTRUCTIONS
+        if (_tool(request) == "groups" and request["messages"][0]["content"] == GROUP_INSTRUCTIONS
+                and not (self.steps and _called(self.steps[0]) == "groups"
+                         and "groups" not in json.loads(self.steps[0].tool_calls[0].arguments or "{}"))):
+            return call("groups", ticked=request["tools"][0]["function"]["parameters"]["properties"]["ticked"]["items"]["enum"]), {}
         if not self.steps:
             raise AssertionError("the model was called more times than the script allows")
         step = self.steps.pop(0)

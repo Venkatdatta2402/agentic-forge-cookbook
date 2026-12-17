@@ -1,0 +1,2114 @@
+[
+ {
+  "id": "Q8",
+  "run": 1,
+  "question": "Are graduates more likely to be unemployed than others?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 1,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true,
+    "says the figures can't show cause": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "ur"
+    ],
+    "datasets": [
+     "plfs"
+    ],
+    "groups": [
+     "plfs__rates"
+    ]
+   },
+   "datasets": [
+    "plfs"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": [
+    "plfs__rates"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "ur"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 4
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 5,
+   "precision": 0.2,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [
+    "f1"
+   ],
+   "tasks": {
+    "call 3": [
+     "Find the unemployment rate (UR) for education level 7.graduate and for all lower education levels combined (1-6) for the latest year, overall and by gender.",
+     "Find the change in UR for graduates versus lower education levels from the previous year to the latest year, overall.",
+     "Find the unemployment rate gap between graduates and lower education levels by state for the latest year to see geographic variation."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":[{\"education\":\"7.graduate\"},{\"education\":[\"1.not literate\",\"2.literate \\u0026 upto primary\",\"3.middle\",\"4.secondary\",\"5.higher secondary\",\"6.diploma/ certificate course\"]},{\"gender\":\"person\"}]}",
+     "kind": "ok",
+     "result": "value-5833b8",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"graduate\",\"b\":\"not literate\",\"field\":\"education\",\"table\":\"ur_annual\",\"where\":{}}",
+     "kind": "ok",
+     "result": "gap-d90e33",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "gap",
+     "args": "{\"a\":\"graduate\",\"across\":\"state\",\"b\":\"all\",\"field\":\"education\",\"table\":\"ur_annual\"}",
+     "kind": "ok",
+     "result": "gap-59ba0a",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":[{\"education\":\"7.graduate\",\"gender\":[\"male\",\"female\"]}]}",
+     "kind": "ok",
+     "result": "value-5e0137",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "graduate",
+       "across": "state",
+       "b": "all",
+       "field": "education",
+       "table": "ur_annual"
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-cdcbf3",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": [
+        {
+         "education": "7.graduate"
+        },
+        {
+         "education": [
+          "1.not literate",
+          "2.literate & upto primary",
+          "3.middle",
+          "4.secondary",
+          "5.higher secondary",
+          "6.diploma/ certificate course"
+         ]
+        },
+        {
+         "gender": "person"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-eee81e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": [
+        {
+         "education": "7.graduate",
+         "gender": [
+          "male",
+          "female"
+         ]
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-6f3d95",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"education\",\"table\":\"ur_annual\",\"where\":{\"education\":[\"graduate\",\"not literate\"]}}",
+     "kind": "ok",
+     "result": "change-d60641",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "graduate",
+       "b": "not literate",
+       "field": "education",
+       "table": "ur_annual",
+       "where": {}
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-8d6fc8",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 17,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "education",
+       "table": "ur_annual",
+       "where": {
+        "education": [
+         "graduate",
+         "not literate"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-621248",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 52474,
+   "by agent": {
+    "datasets": 1374,
+    "groups": 515,
+    "task check: groups": 2017,
+    "lead": 4469,
+    "indicators": 1412,
+    "analyst": 39194,
+    "lead: brief": 3493
+   },
+   "model calls": 21,
+   "total notes": 1,
+   "totals then in the brief": 1,
+   "seconds": 154.4,
+   "waited": 330.1,
+   "cost if paid": 0.009233,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"The latest annual unemployment rate (2025) for graduates is 11.2% overall, 9% for males and 17.4% for females; a combined figure for all lower education levels (1‑6) is not published.\",\n  \"results\": [\"value-5833b8\", \"value-5e0137\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"The graduate unemployment rate fell from 12.9% to 11.2% (down 1.7 points) while the not‑literate rate rose from 0.2% to 0.3% (up 0.1 point), narrowing the education gap by 1.8 points.\",\n  \"results\": [\"change-d60641\"]\n}"
+   ],
+   "recovered": 2,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "Yes. In the latest annual PLFS (2025, usual status PS+SS) the unemployment rate for graduates is 11.2% overall, compared with 3.1% for the whole population and far lower rates for lower education levels (e.g., 0.3% for not‑literate, 0.6% for primary, 1.6% for middle, 2.1% for secondary, 4.7% for higher‑secondary and 6.9% for diploma/certificate). The gap is especially large for women (17.4% for female graduates vs 9% for male graduates)."
+ },
+ {
+  "id": "Q9",
+  "run": 1,
+  "question": "Are food prices rising faster in villages than in cities?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "names the month": true,
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "inflation"
+    ],
+    "datasets": [
+     "cpi"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "cpi",
+    "cpialrl"
+   ],
+   "datasets missing": [],
+   "datasets extra": [
+    "cpialrl"
+   ],
+   "groups": null,
+   "groups missing": [],
+   "indicators": [
+    "inflation"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 8
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 3,
+   "precision": 0.33,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the latest consumer price inflation (% on a year earlier) for the division 'Food and beverages' for the rural sector and the urban sector from the INFLATION_monthly_2026-10 dataset.",
+     "Calculate the change in that Food and beverages inflation since the same month a year earlier for both rural and urban sectors."
+    ],
+    "call 15": []
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "inflation2012_monthly",
+      "where": {
+       "division": "Food and Beverages",
+       "sector": "rural"
+      }
+     },
+     "kind": "ok",
+     "result": "value-2886cf",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "inflation2012_monthly",
+      "where": {
+       "division": "Food and Beverages",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-307196",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "inflation2012_monthly",
+      "where": {
+       "division": "Food and Beverages",
+       "sector": "rural"
+      }
+     },
+     "kind": "ok",
+     "result": "value-2886cf",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "inflation2012_monthly",
+      "where": {
+       "division": "Food and Beverages",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-307196",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"inflation_monthly\",\"where\":[{\"division\":\"Food and beverages\",\"sector\":\"rural\"},{\"division\":\"Food and beverages\",\"sector\":\"urban\"}]}",
+     "kind": "ok",
+     "result": "value-f73186",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sector\",\"table\":\"inflation_monthly\",\"where\":{\"group\":\"Food and beverages\"}}",
+     "kind": "refused",
+     "result": null,
+     "said": "inflation_monthly: 'Food and beverages' is a value of division, not of group; its total is 'all' (or write total). Values of group: Food and beverage serving services, Beverages, Accommodation service",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "inflation_monthly",
+       "where": [
+        {
+         "division": "Food and beverages",
+         "sector": "rural"
+        },
+        {
+         "division": "Food and beverages",
+         "sector": "urban"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-7500c1",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sector\",\"table\":\"inflation_monthly\",\"where\":{\"division\":\"Food and beverages\"}}",
+     "kind": "ok",
+     "result": "change-28f327",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "sector",
+       "table": "inflation_monthly",
+       "where": {
+        "division": "Food and beverages"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-e65884",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 37957,
+   "by agent": {
+    "datasets": 1461,
+    "task check: groups": 1394,
+    "lead": 12173,
+    "indicators": 1175,
+    "analyst": 19967,
+    "lead: brief": 1787
+   },
+   "model calls": 16,
+   "total notes": 1,
+   "totals then in the brief": 0,
+   "seconds": 95.5,
+   "waited": 114.9,
+   "cost if paid": 0.00676,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"Food and beverages inflation rose by 0.99 pp in the rural sector and by 1.43 pp in the urban sector from the same month a year earlier\",\n  \"results\": [\"change-28f327\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Brief**\n\n- **Rural (villages) food price inflation** – 8.7 % year‑on‑year.  \n- **Urban (cities) food price inflation** – 8.2 % year‑on‑year.  \n\nThe change since the same month a year earlier shows the rural increase was **0.99 percentage points**, while the urban increase was **1.43 percentage poi"
+   ],
+   "recovered": 1,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In October 2026, the year‑over‑year Food and beverages inflation was 8.7 % in the rural sector and 8.19 % in the urban sector, so food prices were higher in villages at that point. However, the month‑on‑month rise was larger in cities – the urban rate went from 6.76 % to 8.19 % (+1.43 percentage points) while the rural rate rose from 7.71 % to 8.7 % (+0.99 percentage points)."
+ },
+ {
+  "id": "Q10",
+  "run": 1,
+  "question": "Which prices have risen most for rural labourers in the past year?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P2"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "names the month": true,
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "labourinflation"
+    ],
+    "datasets": [
+     "cpialrl"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "cpialrl"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": null,
+   "groups missing": [],
+   "indicators": [
+    "labourinflation"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 13
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 1,
+   "precision": 1.0,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "For rural labourers, retrieve the year-on-year inflation percentages for all item_groups (food and non-alcoholic beverages; pan, tobacco and intoxicants; fuel and light; clothing and footwear; miscellaneous) from the latest release and rank them from highest to lowest."
+    ],
+    "call 16": []
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex1986_monthly",
+      "where": {
+       "item_group": "food and non-alcoholic beverages",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "labourindex1986_monthly: no item_group 'food and non-alcoholic beverages'; its total is 'general index' (or write total). Values: clothing and footwear, food, fuel and light, general index, miscellane",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex1986_monthly",
+      "where": {
+       "item_group": "pan, tobacco and intoxicants",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "labourindex1986_monthly: item_group x labourers is not published together. Published together: item_group x labourers x state",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex_monthly",
+      "where": {
+       "item_group": "pan, tobacco and intoxicants",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "ok",
+     "result": "value-687eae",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex1986_monthly",
+      "where": {
+       "item_group": "fuel and light",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "labourindex1986_monthly: item_group x labourers is not published together. Published together: item_group x labourers x state",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex_monthly",
+      "where": {
+       "item_group": "fuel and light",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "ok",
+     "result": "value-d1650c",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex1986_monthly",
+      "where": {
+       "item_group": "clothing and footwear",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "labourindex1986_monthly: item_group x labourers is not published together. Published together: item_group x labourers x state",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex_monthly",
+      "where": {
+       "item_group": "clothing and footwear",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "ok",
+     "result": "value-1d2cdc",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex1986_monthly",
+      "where": {
+       "item_group": "miscellaneous",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "labourindex1986_monthly: item_group x labourers is not published together. Published together: item_group x labourers x state",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "labourindex_monthly",
+      "where": {
+       "item_group": "miscellaneous",
+       "labourers": "rural labourers"
+      }
+     },
+     "kind": "ok",
+     "result": "value-466d59",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "compare",
+     "args": "{\"by\":\"item_group\",\"table\":\"labourinflation_monthly\",\"where\":{\"labourers\":\"rural labourers\"}}",
+     "kind": "ok",
+     "result": "compare-01996a",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "compare",
+      "args": {
+       "by": "item_group",
+       "table": "labourinflation_monthly",
+       "where": {
+        "labourers": "rural labourers"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-67d24a",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 21565,
+   "by agent": {
+    "datasets": 1418,
+    "lead": 9367,
+    "indicators": 487,
+    "task check: groups": 770,
+    "analyst": 7996,
+    "lead: brief": 1527
+   },
+   "model calls": 10,
+   "total notes": 1,
+   "totals then in the brief": 0,
+   "seconds": 32.1,
+   "waited": 21.2,
+   "cost if paid": 0.003959,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Brief:**  \n\n- For rural labourers, the latest MoSPI release shows the following year‑on‑year inflation rates (percentage change from the same month a year earlier) for each published item‑group:  \n\n| Item‑group (rural labourers) | YoY inflation % |\n|------------------------------|-----------------"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "For rural labourers, the item group with the biggest year‑on‑year price rise in the most recent month (October 2026) is food and non‑alcoholic beverages, which rose 9.24 %. The next highest increases are pan, tobacco and intoxicants at 5.21 %, fuel and light at 5.19 %, clothing and footwear at 4.54 %, and miscellaneous at 3.19 %."
+ },
+ {
+  "id": "Q12",
+  "run": 1,
+  "question": "Is industry producing more machinery and equipment, or more consumer goods?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "iipgrowth"
+    ],
+    "datasets": [
+     "iip"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "nas",
+    "iip"
+   ],
+   "datasets missing": [],
+   "datasets extra": [
+    "nas"
+   ],
+   "groups": [
+    "nas__industry"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "iip",
+    "iipgrowth"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 6
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 3,
+   "precision": 0.33,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the IIP index and growth for use_category = Capital Goods versus Consumer Durables and Consumer Non‑Durables for the latest financial year (2025‑26) and the previous year (2024‑25).",
+     "Determine the change in the gap between Capital Goods and Consumer Goods indices/growth from 2024‑25 to 2025‑26."
+    ],
+    "call 12": []
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"iip_fy\",\"where\":{\"period\":[\"2025-26\",\"2024-25\"],\"use_category\":[\"Capital Goods\",\"Consumer Durables\",\"Consumer Non-durables\"]}}",
+     "kind": "ok",
+     "result": "value-5d9a1e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"Capital Goods\",\"b\":\"Consumer Durables\",\"field\":\"use_category\",\"table\":\"iipgrowth2011_fy\",\"where\":[{\"period\":\"2024-25\"},{\"period\":\"2025-26\"}]}",
+     "kind": "ok",
+     "result": "gap-253231",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"iipgrowth_fy\",\"where\":{\"period\":[\"2025-26\",\"2024-25\"],\"use_category\":[\"Capital Goods\",\"Consumer Durables\",\"Consumer Non-durables\"]}}",
+     "kind": "ok",
+     "result": "value-798c47",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "Capital Goods",
+       "b": "Consumer Durables",
+       "field": "use_category",
+       "table": "iipgrowth2011_fy",
+       "where": [
+        {
+         "period": "2024-25"
+        },
+        {
+         "period": "2025-26"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-2f0c1a",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "iip_fy",
+       "where": {
+        "period": [
+         "April-March 2025-26",
+         "April-March 2024-25"
+        ],
+        "use_category": [
+         "Capital Goods",
+         "Consumer Durables",
+         "Consumer Non-durables"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-cdffc0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "iipgrowth_fy",
+       "where": {
+        "period": [
+         "April-March 2025-26",
+         "April-March 2024-25"
+        ],
+        "use_category": [
+         "Capital Goods",
+         "Consumer Durables",
+         "Consumer Non-durables"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-85c7a7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 40493,
+   "by agent": {
+    "datasets": 1408,
+    "groups": 664,
+    "task check: groups": 414,
+    "lead": 11832,
+    "indicators": 1198,
+    "analyst": 22596,
+    "lead: brief": 2381
+   },
+   "model calls": 15,
+   "total notes": 2,
+   "totals then in the brief": 0,
+   "seconds": 107.3,
+   "waited": 138.5,
+   "cost if paid": 0.007072,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Brief**\n\n- **Industrial production index (IIP, 2022‑23 = 100)**  \n  - **Capital Goods**: 131.1 in FY 2025‑26 (growth +10.4 %) versus 118.8 in FY 2024‑25 (growth +7.9 %).  \n  - **Consumer Durables**: 117.3 in FY 2025‑26 (growth +3.1 %) versus 113.8 in FY 2024‑25 (growth +8.4 %).  \n  - **Consumer No"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In FY 2025‑26 the IIP index for Capital Goods rose to 131.1 with a growth rate of 10.4%, while Consumer Durables and Consumer Non‑durables were at 117.3 (3.1% growth) and 112.5 (0.8% growth) respectively, showing that industrial production of capital goods increased faster than that of consumer goods."
+ },
+ {
+  "id": "Q13",
+  "run": 1,
+  "question": "How much more do people in cities spend than people in villages?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "mpce"
+    ],
+    "datasets": [
+     "hces"
+    ],
+    "groups": [
+     "hces__spending"
+    ]
+   },
+   "datasets": [
+    "hces"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": [
+    "hces__spending"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "mpce"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 6
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 4,
+   "precision": 0.25,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the overall urban MPCE and rural MPCE for 2023-24 (without imputation) and compute the difference.",
+     "Determine how the urban‑rural MPCE gap changed from 2022-23 to 2023-24.",
+     "Identify the state with the smallest urban‑rural MPCE gap and the state with the largest gap in 2023-24, and give those gap values."
+    ],
+    "call 15": [
+     "Identify the state with the smallest urban‑rural MPCE gap in 2023-24 (without imputation) and give that gap value.",
+     "Identify the state with the largest urban‑rural MPCE gap in 2023-24 (without imputation) and give that gap value."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a99376",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "mpce_augjuly",
+      "where": {
+       "imputation": "without imputation"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpce_augjuly\",\"where\":{\"imputation\":\"without imputation\",\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "gap-8667c3",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"across\":null,\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpce_augjuly\",\"where\":{\"period\":[\"2022-23\",\"2023-24\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly has no period ['2022-23', '2023-24']. Stored: 2022-23, 2023-24",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpce_augjuly",
+       "where": {
+        "imputation": "without imputation",
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpce_augjuly\",\"where\":{\"period\":\"2022-23\"}}",
+     "kind": "ok",
+     "result": "gap-a39867",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"urban\",\"b\":\"rural\",\"field\":\"sector\",\"table\":\"mpce_augjuly\",\"where\":{\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "gap-9577c6",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpce_augjuly",
+       "where": {
+        "period": "2022-23"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "urban",
+       "b": "rural",
+       "field": "sector",
+       "table": "mpce_augjuly",
+       "where": {
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "mpce_augjuly: say which sector (rural, urban); no rural + urban figure is published",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 42816,
+   "by agent": {
+    "datasets": 1393,
+    "groups": 443,
+    "lead": 12145,
+    "indicators": 1270,
+    "analyst": 26148,
+    "lead: brief": 1417
+   },
+   "model calls": 16,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 164.5,
+   "waited": 47.6,
+   "cost if paid": 0.007438,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Answer**\n\nIn the 2023‑24 HCES (August – July, without imputation):\n\n- **Average urban MPCE:** ₹ 6,996 per person per month  \n- **Average rural MPCE:** ₹ 4,122 per person per month  \n\n**People in cities spend ₹ 2,874 more per month per person than people in villages.**  \n\n(The urban‑rural gap widen"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In the 2023-24 survey year, the average monthly per‑capita consumption expenditure (MPCE) for urban households was ₹6,996, while for rural households it was ₹4,122, meaning city dwellers spent ₹2,874 more per person per month than village dwellers."
+ },
+ {
+  "id": "Q14",
+  "run": 1,
+  "question": "How has India's economy grown since Covid?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "says the base changed": false,
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "gdpgrowth",
+     "gdpgrowth2011"
+    ],
+    "datasets": [
+     "nas"
+    ],
+    "groups": [
+     "nas__growth"
+    ]
+   },
+   "datasets": [
+    "nas"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": [
+    "nas__growth",
+    "nas__industry"
+   ],
+   "groups missing": [],
+   "indicators": [
+    "gdpgrowth",
+    "gvagrowth"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 6,
+    "S2": null
+   },
+   "recall": 0.5,
+   "missed": [
+    "S2"
+   ],
+   "analyses chosen": 3,
+   "precision": 0.33,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "GDP growth FY 2020-21 to FY 2023-24",
+     "GVA growth FY 2020-21 to FY 2023-24",
+     "Activity‑level GVA growth for Agriculture‑Livestock‑Forestry‑Fishing, Electricity‑Gas‑Water‑Utility, Trade‑Hotels‑Transport‑Communication‑Broadcasting for FY 2020-21 to FY 2023-24"
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "series",
+     "args": "{\"by\":null,\"table\":\"gdpgrowth2011_fy\",\"where\":{\"period\":[\"2020-21\",\"2021-22\",\"2022-23\",\"2023-24\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "series covers every stored period; leave the period out of where",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"gvagrowth2011_fy\",\"where\":{\"period\":[\"2020-21\",\"2021-22\",\"2022-23\",\"2023-24\"]}}",
+     "kind": "ok",
+     "result": "value-35c13e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"table\":\"gdpgrowth2011_fy\",\"where\":{\"period\":[\"2020-21\",\"2021-22\",\"2022-23\",\"2023-24\"]}}",
+     "kind": "ok",
+     "result": "value-227cfa",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "gvagrowth2011_fy",
+       "where": {
+        "period": [
+         "April-March 2020-21",
+         "April-March 2021-22",
+         "April-March 2022-23",
+         "April-March 2023-24"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-b3a258",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "table": "gdpgrowth2011_fy",
+       "where": {
+        "period": [
+         "April-March 2020-21",
+         "April-March 2021-22",
+         "April-March 2022-23",
+         "April-March 2023-24"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-49de5b",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 42375,
+   "by agent": {
+    "datasets": 1405,
+    "groups": 688,
+    "lead": 12115,
+    "indicators": 1221,
+    "analyst": 25033,
+    "lead: brief": 1913
+   },
+   "model calls": 14,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 112.9,
+   "waited": 153.3,
+   "cost if paid": 0.007309,
+   "groq errors": [
+    "400 | tool_use_failed | Tool call validation failed: tool call validation failed: parameters for tool ask_analysts did not match schema: errors: [`/later`: expected array, but got null] | generated: {\"name\": \"ask_analysts\", \"arguments\": {\"approach\":\"Check India's post‑Covid economic trajectory. First, list annual real GDP growth rates from FY 2020‑21 through FY 2023‑24 (latest full years). Second, list annual real GVA growth rates for the same FYs. Third, for each FY 2020‑21‑23‑24, give the gro",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | output_parse_failed | Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details. | generated: Need claim."
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "India’s real GDP fell 5.7% in FY 2020‑21 and then recovered to 9.6% in 2021‑22, 7.6% in 2022‑23 and 9.1% in 2023‑24.  Real GVA showed a similar pattern, contracting 4.1% in 2020‑21 and expanding 9.3% in 2021‑22, 7.2% in 2022‑23 and 8.5% in 2023‑24."
+ },
+ {
+  "id": "Q15",
+  "run": 1,
+  "question": "Wholesale prices have been rising this year. Has industrial production slowed down?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "iipgrowth",
+     "wpiinflation"
+    ],
+    "datasets": [
+     "iip",
+     "wpi"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "iip",
+    "wpi"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": null,
+   "groups missing": [],
+   "indicators": [
+    "iipgrowth",
+    "wpiinflation"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": null,
+    "S2": null
+   },
+   "recall": 0.0,
+   "missed": [
+    "S1",
+    "S2"
+   ],
+   "analyses chosen": 6,
+   "precision": 0.0,
+   "wasted": 3,
+   "refused": 2,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Check the trend of overall industrial production growth (% YoY) over the last 12 months and whether it is falling, rising or flat.",
+     "Check the trend of wholesale price inflation (% YoY) over the same 12‑month period and its direction.",
+     "Assess correlation between the two series over the available period and identify if higher inflation coincides with lower production growth."
+    ],
+    "call 11": [
+     "Check the trend of overall industrial production growth (% YoY) over the last 12 months and state if it is falling, rising or flat.",
+     "Assess the correlation between overall industrial production growth and wholesale price inflation over the available period and note whether higher inflation coincides with lower growth."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":null,\"start\":null,\"table\":\"iipgrowth_monthly\"}",
+     "kind": "ok",
+     "result": "trend-ed6ade",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":\"2026-10\",\"start\":\"2025-11\",\"table\":\"wpiinflation_monthly\"}",
+     "kind": "ok",
+     "result": "trend-8a9648",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": null,
+       "end": "2026-10",
+       "start": "2025-11",
+       "table": "wpiinflation_monthly"
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-2f490d",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"iipgrowth_monthly\",\"where\":{\"period\":[\"2025-11\",\"2026-10\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "for several periods use series, trend or average (or value, which takes a list of periods)",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": null,
+       "end": null,
+       "start": null,
+       "table": "iipgrowth_monthly"
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-3262d9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":null,\"start\":null,\"table\":\"iipgrowth_monthly\"}",
+     "kind": "ok",
+     "result": "trend-ed6ade",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": true
+    },
+    {
+     "n": 14,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"iipgrowth_monthly\",\"where\":{\"period\":[\"2025-11\",\"2025-12\",\"2026-01\",\"2026-02\",\"2026-03\",\"2026-04\",\"2026-05\",\"2026-06\",\"2026-07\",\"2026-08\",\"2026-09\",\"2026-10\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "for several periods use series, trend or average (or value, which takes a list of periods)",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 15,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":\"2026-10\",\"start\":\"2025-11\",\"table\":\"iipgrowth_monthly\"}",
+     "kind": "ok",
+     "result": "trend-cdab72",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 17,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": null,
+       "end": "2026-10",
+       "start": "2025-11",
+       "table": "iipgrowth_monthly"
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-9aa8dc",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 59723,
+   "by agent": {
+    "datasets": 1404,
+    "lead": 9024,
+    "indicators": 1745,
+    "analyst": 45416,
+    "lead: brief": 2134
+   },
+   "model calls": 19,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 186.7,
+   "waited": 210.5,
+   "cost if paid": 0.010008,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"Overall industrial production growth (% YoY) is rising over the last 12 months, with a straight‑line increase of +0.43 points per month (+4.7 points total).\",\n  \"results\": [\"trend-cdab72\"]\n}"
+   ],
+   "recovered": 1,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "Industrial production has not slowed; in the most recent 12‑month window (Nov 2025 – Oct 2026) it rose at about +0.43 percentage‑points per month, a total increase of +4.7 points YoY. Wholesale price inflation rose in the same period by +1.26 points per month, totaling +13.85 points YoY."
+ },
+ {
+  "id": "Q11",
+  "run": 1,
+  "question": "Are wholesale prices rising faster for raw materials and farm goods or for manufactured goods?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "names the month": true,
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "picks": {
+   "needed": {
+    "indicators": [
+     "wpiinflation"
+    ],
+    "datasets": [
+     "wpi"
+    ],
+    "groups": []
+   },
+   "datasets": [
+    "wpi"
+   ],
+   "datasets missing": [],
+   "datasets extra": [],
+   "groups": null,
+   "groups missing": [],
+   "indicators": [
+    "wpiinflation"
+   ],
+   "indicators missing": [],
+   "task check refusals": []
+  },
+  "path": {
+   "steps": {
+    "S1": 4
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 5,
+   "precision": 0.2,
+   "wasted": 2,
+   "refused": 2,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the wholesale price inflation (% YoY) for the major_group Primary Articles and Manufactured Products for the latest month (2026-10) and compute the average YoY inflation for each group over the last 12 months (2025-11 to 2026-10).",
+     "Calculate the change in YoY inflation from a year earlier to the latest month for both groups (i.e., YoY inflation in 2026-10 minus YoY inflation in 2025-10) and state which group shows a larger increase."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"by\":null,\"table\":\"wpiinflation_monthly\",\"where\":{\"major_group\":[\"Primary Articles\",\"Manufactured Products\"],\"period\":\"2026-10\"}}",
+     "kind": "ok",
+     "result": "value-a9810f",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":\"sector\",\"table\":\"inflation_monthly\",\"where\":{\"sector\":[\"rural\",\"urban\"]}}",
+     "kind": "ok",
+     "result": "change-72b8f6",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "average",
+     "args": "{\"by\":null,\"end\":\"2026-10\",\"start\":\"2025-11\",\"table\":\"wpiinflation_monthly\",\"where\":{\"major_group\":[\"Primary Articles\",\"Manufactured Products\"]}}",
+     "kind": "ok",
+     "result": "average-f45871",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"2026-10\",\"b\":\"2025-10\",\"field\":\"sector\",\"table\":\"inflation_monthly\",\"where\":{\"sector\":[\"rural\",\"urban\"]}}",
+     "kind": "refused",
+     "result": null,
+     "said": "'sector' is the field of the gap and also set in where; leave it out of where",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 9,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "gap",
+     "args": "{\"a\":\"2026-10\",\"b\":\"2025-10\",\"field\":\"sector\",\"table\":\"inflation_monthly\"}",
+     "kind": "refused",
+     "result": null,
+     "said": "inflation_monthly: no sector '2025-10'; its total is 'rural + urban' (or write total). Values: rural, rural + urban, urban",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": null,
+       "table": "wpiinflation_monthly",
+       "where": {
+        "major_group": [
+         "Primary Articles",
+         "Manufactured Products"
+        ],
+        "period": "2026-10"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-a547bd",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "average",
+      "args": {
+       "by": null,
+       "end": "2026-10",
+       "start": "2025-11",
+       "table": "wpiinflation_monthly",
+       "where": {
+        "major_group": [
+         "Primary Articles",
+         "Manufactured Products"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-3dc54c",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": "sector",
+       "table": "inflation_monthly",
+       "where": {
+        "sector": [
+         "rural",
+         "urban"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-1485b3",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 46414,
+   "by agent": {
+    "datasets": 1417,
+    "lead": 5102,
+    "indicators": 1017,
+    "analyst": 34832,
+    "lead: brief": 4046
+   },
+   "model calls": 15,
+   "total notes": 0,
+   "totals then in the brief": 0,
+   "seconds": 128.8,
+   "waited": 210.9,
+   "cost if paid": 0.008016,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"answer\": \"In October 2026 wholesale price inflation was 9.24 % for Primary Articles (raw materials and farm goods) and 9.54 % for Manufactured Products, so manufactured goods were rising slightly faster in that month.\",\n  \"cannot_tell\": \"These figures show the speed of price changes for the two"
+   ],
+   "recovered": 1,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In October 2026 wholesale price inflation was 9.24 % for Primary Articles (raw materials and farm goods) and 9.54 % for Manufactured Products, so manufactured goods were rising slightly faster in that month."
+ }
+]

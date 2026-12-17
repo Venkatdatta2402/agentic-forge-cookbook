@@ -1,0 +1,862 @@
+# National accounts (MoSPI's NAS), described as data: the same layout as plfs.toml and cpi.toml.
+# Probed at MoSPI's MCP server, 2026-12-01 (scratchpad phase5/nas/):
+#   - years from April to March, written "2025-26"; quarters of them (Q1 = April to June),
+#     stored as calendar quarters (Q1 of 2025-26 is 2025-Q2)
+#   - each row has two figures, at current prices and at constant prices: the field `prices`,
+#     a measure (never mixed)
+#   - two bases, two series that disagree for the same years and are never joined by MoSPI:
+#     2022-23 (2022-23 on, the current series) and 2011-12 (2011-12 on, and MoSPI's back series
+#     on that base from 1950-51, which it publishes joined to it). Each figure has a table per
+#     base: `gdp` (2022-23 base) and `gdp2011` (2011-12 base, `same_as` gdp)
+#   - several estimates of each year (first advance ... final): the latest is stored, its name
+#     on the card. MoSPI's revision codes order them (1 first advance, 2 second advance,
+#     3 provisional, 4-6 first to third revised, 7 additional revision, 8 final)
+#   - amounts in ₹ crore, except taxes and subsidies on products and states' value added in
+#     ₹ lakh (stored in crore); per-head figures in ₹; growth rates in %
+#   - by state: the 2011-12 base only, annual, with no All India figure published
+
+key = "nas"
+name = "NAS"
+publisher = "MoSPI"
+subject = "India's official national accounts"
+holds = "GDP and GVA (gross value added), their growth rates, net taxes on products; GVA and its growth by industry (agriculture, livestock, forestry and fishing; mining and quarrying; manufacturing; electricity, gas, water supply and other utility services; construction; trade, repair, hotels and restaurants; transport, storage, communication and broadcasting; financial services; real estate, ownership of dwellings and professional services; public administration and defence; other services); private and government consumption, investment (fixed capital formation, change in stocks, valuables, capital formation by industry), exports and imports; national income, net domestic product, consumption of fixed capital, gross saving; by state: GSDP, NSDP, per-head income, their growth rates, value added by industry. In April-March financial years and their quarters, at current and constant prices, on the 2022-23 base and the earlier 2011-12 base (with its back series from 1950-51; states on that base only)"
+value_note = "a published amount in ₹ crore, at current or constant prices; parts of a total add up to it -- use the total rows"
+cannot = "give monthly figures, figures for districts or cities, join the 2022-23 and 2011-12 bases into one series"
+groups_mean = "activity: the industry producing (agriculture, manufacturing, trade...), sub_activity inside it; institutional_sector: who produces or saves (households, government, companies); prices constant = real, adjusted for inflation; current = nominal"
+describes = "the economy there"
+describes_in = "the economies of them"
+everyone = "the whole economy"
+
+[web]
+survey = "National Accounts Statistics"
+topic = "national accounts"
+asks = "GDP and the economy"
+questions = ["How fast is India's GDP growing?", "Which states have the highest income per head?"]
+
+[source]
+mcp = "NAS"
+# selectors MoSPI's get_data needs: a request without them is refused (probed 2026-12-01)
+required = ["base_year", "series", "frequency_code"]
+conform_to = "plfs"
+# amounts to the rupee crore (half of 1); an indicator can say its own
+rounding = 0.5
+frequencies = { fy = "Annually", quarterly = "Quarterly" }
+# MoSPI's column -> ours (current_price and constant_price are the two values of `prices`)
+columns = { industry = "activity", subindustry = "sub_activity", institutional_sector = "institutional_sector", state = "state", year = "fy", quarter = "quarter" }
+other_columns = ["base_year", "series", "indicator", "frequency", "revision", "current_price", "constant_price", "unit"]
+probe = "gdp"
+
+[tables.fy]
+columns = ["fy", "prices", "state", "activity", "sub_activity", "institutional_sector"]
+source = "MoSPI NAS, April-March years"
+
+[tables.quarterly]
+columns = ["year", "quarter", "prices", "activity"]
+source = "MoSPI NAS, quarters of the April-March years"
+
+[groups.growth]
+name = "GDP and growth"
+holds = "GDP, its growth rate, and taxes less subsidies on products, annual and quarterly"
+
+[groups.industry]
+name = "GDP by industry"
+holds = "GVA (gross value added) and its growth rate, by industry (agriculture, livestock, forestry and fishing; mining and quarrying; manufacturing; electricity, gas, water supply and other utility services; construction; trade, repair, hotels and restaurants; transport, storage, communication and broadcasting; financial services; real estate, ownership of dwellings and professional services; public administration and defence; other services) and sub-industry (crops, livestock, railways...), and GVA by institutional sector"
+
+[groups.spending]
+name = "consumption and investment"
+holds = "private and government final consumption, gross fixed capital formation, change in stocks, valuables, capital formation by industry of use"
+
+[groups.trade]
+name = "exports and imports"
+holds = "exports and imports of goods and services"
+
+[groups.income]
+name = "national income and saving"
+holds = "gross and net national income, disposable income, net domestic product, consumption of fixed capital, gross saving, income and transfers from the rest of the world"
+
+[groups.states]
+name = "states' economies"
+holds = "GSDP and NSDP by state, per-head GSDP and NSDP, their growth rates, value added by the same industries, taxes and subsidies on products, 2011-12 base"
+
+# Indicators: each national one on two bases. The 2022-23 base is the newest; the 2011-12
+# base's (<key>2011, same_as the newest) holds years before 2022-23, with MoSPI's back series.
+
+[indicators.gdp]
+group = "growth"
+code = 5
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross domestic product (GDP)"
+means = "the value of all final goods and services produced in India in the year (or quarter): GVA plus taxes less subsidies on products"
+words = '\bGDP\b|gross domestic product|size of the economy|economic output'
+
+[indicators.gdp2011]
+group = "growth"
+code = 5
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross domestic product (GDP), 2011-12 base"
+means = "the value of all final goods and services produced in India in the year (or quarter): GVA plus taxes less subsidies on products"
+words = '\bGDP\b|gross domestic product|size of the economy|economic output'
+same_as = "gdp"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gdpgrowth]
+group = "growth"
+code = 22
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "%"
+kind = "rate"
+name = "GDP growth rate"
+means = "the % change in GDP from the year before (for a quarter, from the same quarter a year before); at constant prices, real growth"
+words = '\bgrowth\b|grew|growing|expan(?:d|sion)|slow(?:ed|down)'
+rounding = 0.05
+
+[indicators.gdpgrowth2011]
+group = "growth"
+code = 22
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "%"
+kind = "rate"
+name = "GDP growth rate, 2011-12 base"
+means = "the % change in GDP from the year before (for a quarter, from the same quarter a year before); at constant prices, real growth"
+words = '\bgrowth\b|grew|growing|expan(?:d|sion)|slow(?:ed|down)'
+same_as = "gdpgrowth"
+rounding = 0.05
+
+[indicators.nettaxes]
+group = "growth"
+code = 2
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net taxes on products"
+means = "taxes on products less subsidies on products: what is added to GVA to make GDP"
+words = 'net (?:product )?taxes|taxes less subsidies'
+
+[indicators.nettaxes2011]
+group = "growth"
+code = 2
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net taxes on products, 2011-12 base"
+means = "taxes on products less subsidies on products: what is added to GVA to make GDP"
+words = 'net (?:product )?taxes|taxes less subsidies'
+same_as = "nettaxes"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.taxes]
+group = "growth"
+code = 3
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "taxes on products"
+means = "taxes on goods and services when produced or sold (GST and the like)"
+words = 'taxes on products|product taxes|indirect tax'
+
+[indicators.taxes2011]
+group = "growth"
+code = 3
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "taxes on products, 2011-12 base"
+means = "taxes on goods and services when produced or sold (GST and the like)"
+words = 'taxes on products|product taxes|indirect tax'
+same_as = "taxes"
+
+[indicators.subsidies]
+group = "growth"
+code = 4
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "subsidies on products"
+means = "subsidies paid on goods and services (food, fertiliser, fuel and the like)"
+words = 'subsid'
+
+[indicators.subsidies2011]
+group = "growth"
+code = 4
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "subsidies on products, 2011-12 base"
+means = "subsidies paid on goods and services (food, fertiliser, fuel and the like)"
+words = 'subsid'
+same_as = "subsidies"
+
+[indicators.gva]
+group = "industry"
+code = 1
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "activity", "sub_activity", "institutional_sector"], quarterly = ["prices", "activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross value added (GVA)"
+means = "the value each industry adds (its output less what it uses up), by industry, sub-industry and institutional sector; the total is GDP less net taxes on products"
+words = '\bGVA\b|value added|by industry|sector of the economy|agricultur|manufactur|construction|mining|services'
+
+[indicators.gva2011]
+group = "industry"
+code = 1
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "activity", "sub_activity", "institutional_sector"], quarterly = ["prices", "activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross value added (GVA), 2011-12 base"
+means = "the value each industry adds (its output less what it uses up), by industry, sub-industry and institutional sector; the total is GDP less net taxes on products"
+words = '\bGVA\b|value added|by industry|sector of the economy|agricultur|manufactur|construction|mining|services'
+same_as = "gva"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gvagrowth]
+group = "industry"
+code = 21
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "activity", "sub_activity"], quarterly = ["prices", "activity"] }
+unit = "%"
+kind = "rate"
+name = "GVA growth rate"
+means = "the % change in each industry's GVA from the year before (for a quarter, from the same quarter a year before)"
+words = '\bGVA\b.*grow|grow.*\b(?:industr|sector|agricultur|manufactur|construction|services)'
+rounding = 0.05
+
+[indicators.gvagrowth2011]
+group = "industry"
+code = 21
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "activity", "sub_activity"], quarterly = ["prices", "activity"] }
+unit = "%"
+kind = "rate"
+name = "GVA growth rate, 2011-12 base"
+means = "the % change in each industry's GVA from the year before (for a quarter, from the same quarter a year before)"
+words = '\bGVA\b.*grow|grow.*\b(?:industr|sector|agricultur|manufactur|construction|services)'
+same_as = "gvagrowth"
+rounding = 0.05
+
+[indicators.pfce]
+group = "spending"
+code = 10
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "private final consumption expenditure (PFCE)"
+means = "what households and non-profits spend on goods and services for their own use"
+words = '\bPFCE\b|private (?:final )?consumption|consumer spending|household spending|consumption demand'
+
+[indicators.pfce2011]
+group = "spending"
+code = 10
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "private final consumption expenditure (PFCE), 2011-12 base"
+means = "what households and non-profits spend on goods and services for their own use"
+words = '\bPFCE\b|private (?:final )?consumption|consumer spending|household spending|consumption demand'
+same_as = "pfce"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gfce]
+group = "spending"
+code = 11
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "government final consumption expenditure (GFCE)"
+means = "what government spends on services it provides (salaries, goods used), not investment"
+words = '\bGFCE\b|government (?:final )?consumption|government spending'
+
+[indicators.gfce2011]
+group = "spending"
+code = 11
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "government final consumption expenditure (GFCE), 2011-12 base"
+means = "what government spends on services it provides (salaries, goods used), not investment"
+words = '\bGFCE\b|government (?:final )?consumption|government spending'
+same_as = "gfce"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gfcf]
+group = "spending"
+code = 9
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "institutional_sector"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross fixed capital formation (GFCF)"
+means = "investment in fixed assets (buildings, machinery, equipment), by institutional sector"
+words = '\bGFCF\b|fixed capital|investment|capital expenditure|capex'
+
+[indicators.gfcf2011]
+group = "spending"
+code = 9
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices", "institutional_sector"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross fixed capital formation (GFCF), 2011-12 base"
+means = "investment in fixed assets (buildings, machinery, equipment), by institutional sector"
+words = '\bGFCF\b|fixed capital|investment|capital expenditure|capex'
+same_as = "gfcf"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gcf]
+group = "spending"
+code = 8
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices", "activity", "sub_activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross capital formation by industry of use"
+means = "investment by the industry that uses the assets, by industry and sub-industry"
+words = 'capital formation|investment by industry'
+
+[indicators.gcf2011]
+group = "spending"
+code = 8
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "activity", "sub_activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross capital formation by industry of use, 2011-12 base"
+means = "investment by the industry that uses the assets, by industry and sub-industry"
+words = 'capital formation|investment by industry'
+same_as = "gcf"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.stocks]
+group = "spending"
+code = 12
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "change in stocks"
+means = "the change in inventories held by producers"
+words = 'change in stock|inventor'
+
+[indicators.stocks2011]
+group = "spending"
+code = 12
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "change in stocks, 2011-12 base"
+means = "the change in inventories held by producers"
+words = 'change in stock|inventor'
+same_as = "stocks"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.valuables]
+group = "spending"
+code = 13
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "valuables"
+means = "net purchases of valuables (gold, jewellery and the like)"
+words = 'valuables|\bgold\b|jewel'
+
+[indicators.valuables2011]
+group = "spending"
+code = 13
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "valuables, 2011-12 base"
+means = "net purchases of valuables (gold, jewellery and the like)"
+words = 'valuables|\bgold\b|jewel'
+same_as = "valuables"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.exports]
+group = "trade"
+code = 14
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "exports of goods and services"
+means = "what India sells to the rest of the world"
+words = 'export'
+
+[indicators.exports2011]
+group = "trade"
+code = 14
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "exports of goods and services, 2011-12 base"
+means = "what India sells to the rest of the world"
+words = 'export'
+same_as = "exports"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.imports]
+group = "trade"
+code = 15
+base = "2022-23"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "imports of goods and services"
+means = "what India buys from the rest of the world"
+words = 'import'
+
+[indicators.imports2011]
+group = "trade"
+code = 15
+base = "2011-12"
+tables = ["fy", "quarterly"]
+fields = { fy = ["prices"], quarterly = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "imports of goods and services, 2011-12 base"
+means = "what India buys from the rest of the world"
+words = 'import'
+same_as = "imports"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.ndp]
+group = "income"
+code = 7
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net domestic product (NDP)"
+means = "GDP less consumption of fixed capital (the assets worn out in the year)"
+words = '\bNDP\b|net domestic product'
+
+[indicators.ndp2011]
+group = "income"
+code = 7
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net domestic product (NDP), 2011-12 base"
+means = "GDP less consumption of fixed capital (the assets worn out in the year)"
+words = '\bNDP\b|net domestic product'
+same_as = "ndp"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.cfc]
+group = "income"
+code = 6
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices", "institutional_sector"] }
+unit = "₹ crore"
+kind = "amount"
+name = "consumption of fixed capital"
+means = "the value of fixed assets used up in the year (depreciation), by institutional sector"
+words = 'consumption of fixed capital|depreciation'
+
+[indicators.cfc2011]
+group = "income"
+code = 6
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "institutional_sector"] }
+unit = "₹ crore"
+kind = "amount"
+name = "consumption of fixed capital, 2011-12 base"
+means = "the value of fixed assets used up in the year (depreciation), by institutional sector"
+words = 'consumption of fixed capital|depreciation'
+same_as = "cfc"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gni]
+group = "income"
+code = 17
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross national income (GNI)"
+means = "GDP plus primary income received from the rest of the world, net"
+words = '\bGNI\b|national income'
+
+[indicators.gni2011]
+group = "income"
+code = 17
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross national income (GNI), 2011-12 base"
+means = "GDP plus primary income received from the rest of the world, net"
+words = '\bGNI\b|national income'
+same_as = "gni"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.primaryincome]
+group = "income"
+code = 16
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "primary income from the rest of the world, net"
+means = "income (wages, interest, profits) received from abroad less paid abroad"
+words = 'primary income|income from abroad|rest of the world'
+
+[indicators.primaryincome2011]
+group = "income"
+code = 16
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "primary income from the rest of the world, net, 2011-12 base"
+means = "income (wages, interest, profits) received from abroad less paid abroad"
+words = 'primary income|income from abroad|rest of the world'
+same_as = "primaryincome"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.transfers]
+group = "income"
+code = 18
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "other current transfers from the rest of the world, net"
+means = "transfers (remittances and the like) received from abroad less paid abroad"
+words = 'transfers|remittance'
+
+[indicators.transfers2011]
+group = "income"
+code = 18
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "other current transfers from the rest of the world, net, 2011-12 base"
+means = "transfers (remittances and the like) received from abroad less paid abroad"
+words = 'transfers|remittance'
+same_as = "transfers"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gndi]
+group = "income"
+code = 19
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross national disposable income"
+means = "GNI plus current transfers from the rest of the world, net"
+words = 'disposable income'
+
+[indicators.gndi2011]
+group = "income"
+code = 19
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross national disposable income, 2011-12 base"
+means = "GNI plus current transfers from the rest of the world, net"
+words = 'disposable income'
+same_as = "gndi"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.saving]
+group = "income"
+code = 20
+base = "2022-23"
+tables = ["fy"]
+fields = { fy = ["prices", "institutional_sector"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross saving"
+means = "the part of income not spent on consumption, by institutional sector"
+words = '\bsaving|savings'
+
+[indicators.saving2011]
+group = "income"
+code = 20
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "institutional_sector"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross saving, 2011-12 base"
+means = "the part of income not spent on consumption, by institutional sector"
+words = '\bsaving|savings'
+same_as = "saving"
+join = { at = "2011-12", note = "figures before 2011-12 are MoSPI's back series: earlier estimates carried onto the 2011-12 base by MoSPI; from 2011-12 on, the 2011-12 base's own estimates", says = ["back series", "1950", "linked"] }
+
+[indicators.gsdp]
+group = "states"
+code = 23
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross state domestic product (GSDP), 2011-12 base"
+means = "the value of goods and services produced in a state in the year"
+words = '\bGSDP\b|state domestic product|states? (?:economy|output|GDP)'
+totals_not_published = ["state"]
+
+[indicators.nsdp]
+group = "states"
+code = 24
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net state domestic product (NSDP), 2011-12 base"
+means = "GSDP less consumption of fixed capital"
+words = '\bNSDP\b|net state domestic product'
+totals_not_published = ["state"]
+
+[indicators.pcnsdp]
+group = "states"
+code = 25
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹"
+kind = "average"
+name = "per-head net state domestic product, 2011-12 base"
+means = "NSDP per person: the usual measure of a state's income per head"
+words = 'per[- ]?(?:head|capita)|income per (?:head|person)'
+totals_not_published = ["state"]
+
+[indicators.pcgsdp]
+group = "states"
+code = 31
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹"
+kind = "average"
+name = "per-head gross state domestic product, 2011-12 base"
+means = "GSDP per person"
+words = 'per[- ]?(?:head|capita) GSDP|GSDP per (?:head|person)'
+totals_not_published = ["state"]
+
+[indicators.gsdpgrowth]
+group = "states"
+code = 26
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "%"
+kind = "rate"
+name = "GSDP growth rate, 2011-12 base"
+means = "the % change in a state's GSDP from the year before"
+words = '\bGSDP\b.*grow|state.*grow'
+totals_not_published = ["state"]
+rounding = 0.05
+
+[indicators.nsdpgrowth]
+group = "states"
+code = 27
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "%"
+kind = "rate"
+name = "NSDP growth rate, 2011-12 base"
+means = "the % change in a state's NSDP from the year before"
+words = '\bNSDP\b.*grow'
+totals_not_published = ["state"]
+rounding = 0.05
+
+[indicators.pcnsdpgrowth]
+group = "states"
+code = 28
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "%"
+kind = "rate"
+name = "per-head NSDP growth rate, 2011-12 base"
+means = "the % change in a state's NSDP per person from the year before"
+words = 'per[- ]?(?:head|capita).*grow'
+totals_not_published = ["state"]
+rounding = 0.05
+
+[indicators.gsva]
+group = "states"
+code = 29
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state", "activity", "sub_activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "gross state value added (GSVA), 2011-12 base"
+means = "the value each industry adds in a state, by industry and sub-industry"
+words = '\bGSVA\b|state value added'
+totals_not_published = ["state"]
+
+[indicators.nsva]
+group = "states"
+code = 30
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state", "activity", "sub_activity"] }
+unit = "₹ crore"
+kind = "amount"
+name = "net state value added (NSVA), 2011-12 base"
+means = "GSVA less consumption of fixed capital, by industry and sub-industry"
+words = '\bNSVA\b|net state value added'
+totals_not_published = ["state"]
+
+[indicators.statetaxes]
+group = "states"
+code = 33
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹ crore"
+kind = "amount"
+name = "taxes on products by state, 2011-12 base"
+means = "taxes on products in a state"
+words = 'state.*tax'
+totals_not_published = ["state"]
+
+[indicators.statesubsidies]
+group = "states"
+code = 34
+base = "2011-12"
+tables = ["fy"]
+fields = { fy = ["prices", "state"] }
+unit = "₹ crore"
+kind = "amount"
+name = "subsidies on products by state, 2011-12 base"
+means = "subsidies on products in a state"
+words = 'state.*subsid'
+totals_not_published = ["state"]
+
+[[identities]]
+pairs = [["gdp", "gva"], ["gdp", "nettaxes"], ["gdp", "ndp"], ["gdp", "gni"], ["gdp", "gdpgrowth"], ["gva", "gvagrowth"], ["gdp2011", "gva2011"], ["gdp2011", "nettaxes2011"], ["gdp2011", "ndp2011"], ["gdp2011", "gni2011"], ["gdp2011", "gdpgrowth2011"], ["gva2011", "gvagrowth2011"]]
+because = "they are computed from each other (GDP = GVA + net taxes on products; NDP = GDP - consumption of fixed capital; GNI = GDP + net primary income from abroad; a growth rate from its level)"
+
+[[identities]]
+pairs = [["gsdp", "nsdp"], ["gsdp", "gsdpgrowth"], ["nsdp", "nsdpgrowth"], ["pcnsdp", "pcnsdpgrowth"], ["gsdp", "pcgsdp"], ["nsdp", "pcnsdp"], ["gsdp", "gsva"], ["nsdp", "nsva"]]
+because = "they are computed from each other (NSDP = GSDP - consumption of fixed capital; per head = the total / population; a growth rate from its level)"
+
+# Dimensions. `prices` is a measure: two different figures, never mixed (a finding is rechecked
+# on the other).
+[dimensions.prices]
+role = "measure"
+default = "constant"
+no_total = "two different measures (constant prices: real, adjusted for inflation; current prices: nominal); never mix them"
+side_by_side = "two different measures; never mix them"
+names = { constant = "at constant prices (real)", current = "at current prices (nominal)" }
+synonyms = { constant = ["real", "constant prices", "inflation-adjusted"], current = ["nominal", "current prices"] }
+
+# conformed with PLFS: the same values and total (plfs.toml). MoSPI publishes no All India figure
+# in the states' tables (their `totals_not_published`): a request names a state, or goes across them
+[dimensions.state]
+total = "All India"
+plural = "states"
+across = true
+
+# the industry producing; MoSPI's three groupings contain two industries each, and the back
+# series, capital formation and states' value added have the two only
+[dimensions.activity]
+total = "total"
+empty_is_total = true
+plural = "industries"
+contains = { "Trade, Hotels, Transport, Communication & Services Related to Broadcasting" = "contains Trade, Repair, Hotels and Restaurants and Transport, Storage, Communication & Services Related to Broadcasting", "Financial, Real Estate & Professional Services" = "contains Financial Services and Real Estate, Ownership of Dwelling & Professional Services", "Public Administration, Defence & Other Services" = "contains Public Administration and Defence and Other Services" }
+parts_of = { "Trade, Hotels, Transport, Communication & Services Related to Broadcasting" = ["Trade, Repair, Hotels and Restaurants", "Transport, Storage, Communication & Services Related to Broadcasting"], "Financial, Real Estate & Professional Services" = ["Financial Services", "Real Estate, Ownership of Dwelling & Professional Services"], "Public Administration, Defence & Other Services" = ["Public Administration and Defence", "Other Services"] }
+synonyms = { "Agriculture, Livestock, Forestry and Fishing" = ["agriculture", "farming"], "Mining and Quarrying" = ["mining"], "Electricity, Gas, Water Supply & Other Utility Services" = ["utilities", "electricity"] }
+
+[dimensions.sub_activity]
+total = "all"
+empty_is_total = true
+within = "activity"
+plural = "sub-industries"
+
+[dimensions.institutional_sector]
+total = "total"
+empty_is_total = true
+synonyms = { "Households Including NPISH" = ["households"], "General Government" = ["government"] }
+
+[examples]
+one_group = { activity = "Construction" }
+by = "activity"
+some_groups = { activity = ["Construction", "Manufacturing"] }
+several_groups = [{ activity = "Construction" }, { activity = "Mining and Quarrying" }]
+group_in_list = { activity = "Construction" }
+every_group = "by activity"
+few_groups = "construction and mining"
+differ_groups = "construction in one year, and mining in another"
+value_lists = '{"activity": ["Construction", "Mining and Quarrying"], "period": ["2023-24", "2024-25"]}'
+compare_where = "at current prices only"
+gap = "`field` activity, `a` Construction, `b` Mining and Quarrying"
+average_groups = "industries' growth rates don't average to the economy's"
+relate = "GSDP (x_table gsdp_fy) and per-head NSDP (y_table pcnsdp_fy)"
+relate_by = "activity"

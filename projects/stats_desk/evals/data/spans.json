@@ -1,5 +1,5 @@
 {
- "about": "Fixed inputs for testing each step of the desk on its own (evals/spans.py). The lead's steps use the eval questions (golden.json); the analyst's tasks are separate, written to need different analyses; the brief step's findings are written here and their figures produced by code from the release file. Like golden.json, nothing here may appear in any agent's instructions.",
+ "about": "Fixed inputs for testing each step of the desk on its own (evals/spans.py). The lead's steps use the eval questions (golden.json); the analyst's tasks are separate, written to need different analyses; the brief step's findings are written here and their figures produced by code from the release file; a rebrief case names a saved run (runs/) and starts where its planning ended. Like golden.json, nothing here may appear in any agent's instructions.",
  "pick": [
   {
    "id": "Q1",
@@ -18,7 +18,12 @@
    "id": "Q3",
    "needed": [
     "LFPR_annual_2025"
-   ]
+   ],
+   "asked": [
+    "LFPR_annual_2025",
+    "LFPR_julyjune_2023-24"
+   ],
+   "asked_note": "as the lead asked in eval runs (2026-12-08): the July-June twin beside it, left out by the profile tool"
   },
   {
    "id": "Q4",
@@ -43,7 +48,12 @@
    "id": "Q7",
    "needed": [
     "UR_annual_2025"
-   ]
+   ],
+   "asked": [
+    "UR_annual_2025",
+    "UR_julyjune_2023-24"
+   ],
+   "asked_note": "as the lead asked in eval runs (2026-12-08): the July-June twin beside it, left out by the profile tool"
   },
   {
    "id": "Q8",
@@ -79,6 +89,39 @@
     "INFLATION_monthly"
    ],
    "about": "CPI (Phase 3): items within the food division"
+  },
+  {
+   "id": "IP1",
+   "question": "How fast is India's industrial production growing?",
+   "needed": [
+    "IIPGROWTH_monthly"
+   ],
+   "about": "IIP: the 2022-23 base's growth, latest month and its trend"
+  },
+  {
+   "id": "WP1",
+   "question": "Is wholesale inflation rising in India, and which goods are driving it?",
+   "needed": [
+    "WPIINFLATION_monthly"
+   ],
+   "about": "WPI: inflation worked out from the 2022-23 base's index, by major group and commodity"
+  },
+  {
+   "id": "HP1",
+   "question": "How much do Indian households spend each month, and how much of it goes on food?",
+   "needed": [
+    "MPCE_augjuly",
+    "ITEMSHARE_augjuly"
+   ],
+   "about": "HCES: MPCE, and the share of spending by item category (the food total)"
+  },
+  {
+   "id": "LP1",
+   "question": "How fast is the cost of living rising for India's farm workers, and what is driving it?",
+   "needed": [
+    "LABOURINFLATION_monthly"
+   ],
+   "about": "CPIALRL: inflation for agricultural labourers, the general index and its groups"
   }
  ],
  "analyst": [
@@ -200,6 +243,133 @@
     "join"
    ],
    "about": "a survey year against one month, by state; CPI's 2024 base has no inflation for 2025, so the 2012 base's table: does it find it?"
+  },
+  {
+   "id": "A16",
+   "task": "Find the unemployment rate (UR) for women and men in Nagaland, annual 2022-2025, measure PS+SS, ages 15+.",
+   "fits": [
+    "value",
+    "gap",
+    "change",
+    "series"
+   ],
+   "age": "15 years and above",
+   "about": "the lead's task in eval Q6 (2026-12-08): the analyst read age All ages (8.3%) where 15+ (8.4%) was asked, unsaid"
+  },
+  {
+   "id": "A17",
+   "task": "Find the female labour force participation rate (LFPR) for each state in 2025 and identify the state with the lowest value.",
+   "fits": [
+    "compare",
+    "value"
+   ],
+   "about": "the lead's task in eval Q3 (2026-11-11): in all four Q3 runs the by-state result showed the all-India total and no claim gave it"
+  },
+  {
+   "id": "N1",
+   "task": "Is India's real GDP growth picking up or slowing, quarter by quarter, over the last three years?",
+   "fits": [
+    "trend"
+   ],
+   "about": "NAS quarterly GDP growth (2022-23 base), constant prices: quarters of April-March years stored as calendar quarters"
+  },
+  {
+   "id": "N2",
+   "task": "Which broad industries grew fastest and slowest in 2025-26, in real terms?",
+   "fits": [
+    "compare"
+   ],
+   "about": "NAS GVA growth by activity: MoSPI's groupings ranked when their parts aren't published apart"
+  },
+  {
+   "id": "N3",
+   "task": "Which states have the highest and lowest income per head in 2025-26, and how far apart are they?",
+   "fits": [
+    "compare"
+   ],
+   "about": "NAS per-head NSDP by state: no All India figure published, 15 states so far for 2025-26"
+  },
+  {
+   "id": "P1",
+   "task": "Which manufacturing industries had the fastest and slowest industrial production growth in 2025-26?",
+   "fits": [
+    "compare"
+   ],
+   "about": "IIP growth by sub_branch within Manufacturing, an April-March year: the 2022-23 base by default, the 2011-12 base holding the same year"
+  },
+  {
+   "id": "P2",
+   "task": "Is industrial production growth picking up or slowing, month by month, over the last year?",
+   "fits": [
+    "trend"
+   ],
+   "about": "IIP monthly growth, the general index (2022-23 base): its last year's straight line"
+  },
+  {
+   "id": "W1",
+   "task": "Which commodity groups had the highest and lowest wholesale inflation in October 2026?",
+   "fits": [
+    "compare"
+   ],
+   "about": "WPI inflation (worked out from the index) by commodity_group, a level inside the major groups"
+  },
+  {
+   "id": "W2",
+   "task": "Has wholesale inflation in vegetables been rising or falling over the last year?",
+   "fits": [
+    "trend"
+   ],
+   "about": "WPI inflation of a sub-sub-group, its parents found from its rows"
+  },
+  {
+   "id": "H1",
+   "task": "Which states had the highest monthly spending per person in rural areas in 2023-24?",
+   "fits": [
+    "compare",
+    "value"
+   ],
+   "about": "HCES MPCE (survey years August to July), by state, rural named: no rural + urban figure is published"
+  },
+  {
+   "id": "H2",
+   "task": "In which states was consumption spending most unequal in towns and cities in 2023-24?",
+   "fits": [
+    "compare"
+   ],
+   "about": "HCES Gini coefficient by state, urban: three decimals"
+  },
+  {
+   "id": "H3",
+   "task": "How much more did the richest 5% spend per person than the poorest 5% in rural India in 2023-24?",
+   "fits": [
+    "gap"
+   ],
+   "about": "HCES MPCE by fractile class (0-5 against 95-100), without imputation only"
+  },
+  {
+   "id": "L1",
+   "task": "Which states had the highest inflation for agricultural labourers in October 2026?",
+   "fits": [
+    "compare",
+    "value"
+   ],
+   "about": "CPIALRL inflation (2019 base) by state, agricultural labourers named: no figure for both kinds of labourers; Delhi's not published"
+  },
+  {
+   "id": "L2",
+   "task": "Are prices rising faster for agricultural labourers than for rural labourers, and is the gap growing?",
+   "fits": [
+    "gap"
+   ],
+   "about": "CPIALRL inflation, agricultural minus rural labourers: two indices on two populations, compared, never combined"
+  },
+  {
+   "id": "L3",
+   "task": "How much did the price index for rural labourers rise between January 2020 and May 2025?",
+   "fits": [
+    "value"
+   ],
+   "about": "CPIALRL on the 1986-87 base (written in July-June years at MoSPI), the general index: two named months with value, which gives their difference (change compares with the month or year before only)"
   }
  ],
  "brief": [
@@ -292,6 +462,71 @@
         }
        }
       }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Q3-note",
+   "question_of": "Q3",
+   "about": "Q3's finding as analysts wrote it (every saved run: no all-India total), the total said by code's note (2026-12-09): does the brief give it? Span 2026-12-09: 1 of 2 briefs did",
+   "findings": [
+    {
+     "task": "Which states have the lowest participation of women in the labour force?",
+     "claim": "Delhi has the lowest participation of women, 13.1% in 2025.",
+     "calls": [
+      {
+       "tool": "compare",
+       "args": {
+        "table": "lfpr_annual",
+        "by": "state",
+        "where": {
+         "gender": "female"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Q8-note",
+   "question_of": "Q8",
+   "about": "Q8's finding without everyone's figure, as the final eval's analyst wrote it (2026-12-10), the total said by code's note: does the brief give it? Final eval: 1 of 5 notes' totals reached the brief",
+   "findings": [
+    {
+     "task": "How does unemployment differ by education?",
+     "claim": "Graduates have the highest unemployment, 11.2% in 2025, against 0.3% for those not literate.",
+     "calls": [
+      {
+       "tool": "compare",
+       "args": {
+        "table": "ur_annual",
+        "by": "education"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Q8-each",
+   "question_of": "Q8",
+   "about": "Q8's two findings with claims as the final eval's analysts wrote them (2026-12-10): does the brief use or rule out each? Final eval: the brief cited f1 and said nothing of f2's gap by state. Span 2026-12-10, with code's note to use or rule out each: 2 of 2 briefs used both, with their figures",
+   "findings": [
+    {
+     "task": "Find the unemployment rate (UR) for education level 7.graduate and for all lower education levels combined (1-6) for the latest year, overall and by gender.",
+     "claim": "The latest annual unemployment rate (2025) for graduates is 11.2% overall, 9% for males and 17.4% for females; a combined figure for all lower education levels (1-6) is not published.",
+     "calls": [
+      {"tool": "value", "args": {"table": "ur_annual", "where": [{"education": "7.graduate"}, {"education": ["1.not literate", "2.literate & upto primary", "3.middle", "4.secondary", "5.higher secondary", "6.diploma/ certificate course"]}, {"gender": "person"}]}},
+      {"tool": "value", "args": {"table": "ur_annual", "where": [{"education": "7.graduate", "gender": ["male", "female"]}]}}
+     ]
+    },
+    {
+     "task": "Find the unemployment rate gap between graduates and lower education levels by state for the latest year to see geographic variation.",
+     "claim": "In 2025, the unemployment rate gap between graduates and all other education levels is largest in Arunachal Pradesh (+20.8 points) and smallest in Chandigarh (-0.3 points)",
+     "calls": [
+      {"tool": "gap", "args": {"a": "graduate", "b": "all", "field": "education", "table": "ur_annual", "across": "state"}}
      ]
     }
    ]
@@ -407,6 +642,16 @@
     }
    ]
   }
+ ],
+ "rebrief": [
+  {"id": "Q1-warned", "question_of": "Q1", "run": "runs_2026-12-09_brief_step.jsonl", "about": "two findings, one half as large on the other measure"},
+  {"id": "Q1-outlier", "question_of": "Q1", "run": "runs_2026-12-09_levels_profiles.jsonl", "about": "two findings, one naming an outlier"},
+  {"id": "Q2-cut", "question_of": "Q2", "run": "runs_2026-12-09_levels_profiles.jsonl", "about": "two findings, one from a cut-short analyst"},
+  {"id": "Q3-totals", "question_of": "Q3", "run": "runs_2026-12-07_after_cpialrl.jsonl", "about": "two findings, each with a total code noted"},
+  {"id": "Q4-stopped", "question_of": "Q4", "run": "runs_2026-12-07_after_cpialrl.jsonl", "about": "two findings, a third task that came back empty, a combination that isn't published"},
+  {"id": "Q5-definition", "question_of": "Q5", "run": "runs_2026-12-08_after_julyjune.jsonl", "about": "two findings: a link true by definition from a cut-short analyst, and two totals code noted"},
+  {"id": "Q8-final", "question_of": "Q8", "run": "runs_2026-12-10_final.jsonl", "about": "three findings, one cut short, one with a total code noted; that brief cited f1 only"},
+  {"id": "Q8-rerun", "question_of": "Q8", "run": "runs_2026-12-12_reruns.jsonl", "about": "two findings, both from cut-short analysts"}
  ],
  "retask": [
   {

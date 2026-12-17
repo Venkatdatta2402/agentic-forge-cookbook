@@ -18,7 +18,8 @@ from ..core import trace
 from ..core.tools import Result, SchemaArgs, Tool, ToolError
 from .server import KIND
 
-NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?")
+# a number, its thousands separated or not ("₹19,300" and "19300" are one number, not 19 and 300)
+NUMBER = re.compile(r"(?<![\w.])-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
 # any hyphen between kind and code (span test: "join‑7475f9", a non-breaking hyphen, wasn't read
 # as an id, and its "7475" was refused as a number no result shows)
 RESULT_ID = re.compile(r"\b[a-z]+[-‐‑–—][0-9a-f]{6}\b")
@@ -105,6 +106,7 @@ class Analyses:
         unknown = [i for i in cited if i not in self.results]
         if unknown:
             raise ToolError(f"no result {', '.join(unknown)}; cite the ids your results start with")
-        shown = {abs(float(n)) for i in cited
+        shown = {abs(float(n.replace(",", ""))) for i in cited
                  for n in NUMBER.findall(self.results[i].partition("\n")[2])}
-        return [n for n in NUMBER.findall(AGE.sub("", RESULT_ID.sub("", summary))) if abs(float(n)) not in shown]
+        return [n for n in NUMBER.findall(AGE.sub("", RESULT_ID.sub("", summary)))
+                if abs(float(n.replace(",", ""))) not in shown]

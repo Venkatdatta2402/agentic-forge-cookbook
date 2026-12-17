@@ -1,0 +1,28 @@
+{
+ "Q11#1": {
+  "plan": {
+   "mark": "partly",
+   "why": "task 1 is the key's step (primary articles against manufactured products, latest, and a year earlier) and task 3 a fair trend; task 2 asks the old 2011-12 base the question doesn't need, inviting the two bases mixed. The second plan (call 4) dropped it, told to by the wrong refusal"
+  },
+  "refusals": {
+   "call 3": {
+    "mark": "wrong",
+    "why": "code read '2022-23 base', WPI's index base, as a July-June year, and matched PLFS's bysection_julyjune to a wholesale-price task (fixed 2026-12-10: base years, and the question's datasets only)"
+   },
+   "call 4": {
+    "mark": "wrong",
+    "why": "the same misreading, on the same '2022-23 base'"
+   }
+  }
+ },
+ "Q11#2": {
+  "conclusion": {
+   "mark": "partly",
+   "why": "run again after the task check's fix. The latest figures are right and the near-equality said: October 2026, manufactured products 9.54% against primary articles 9.24%, 'marginally higher'. But it leads with the old 2011-12 base's April 2026 figures (9.17% against 4.62%) and their opposite verdict, 'raw materials are rising faster', as an equal answer, never saying that series stopped in April and was replaced; and nothing on the new base a year earlier"
+  },
+  "plan": {
+   "mark": "partly",
+   "why": "the key's step is there (both groups, latest, 2022-23 base), but 3 of its 5 tasks are on the old 2011-12 base, which the question doesn't need and which ends in April 2026; the new base's year-earlier task never came back"
+  }
+ }
+}

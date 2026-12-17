@@ -9,8 +9,8 @@ profiles and the drill-downs always agree.
 What every dataset's build gets here:
   - each table stored as its source cleaned it, the time columns typed (year, month, quarter:
     integers; period: a date)
-  - every total checked to lie between its parts (`check_totals`): a row wrongly taken for a
-    total stops the build
+  - every total checked to lie between its parts, and a share's parts to add to 100
+    (`check_totals`): a row wrongly taken for a total stops the build
   - a card per table, written from the table itself: its values, totals, which fields are
     published together, the source's notes
   - names that must match another dataset's (its [source] conform_to): a value that dataset
@@ -20,6 +20,7 @@ What every dataset's build gets here:
 
 import hashlib
 import json
+import math
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -47,7 +48,8 @@ class Table:
 
 
 def _types(columns) -> dict:
-    return {c: ("DATE" if c == "period" else "INTEGER" if c in TIME else "VARCHAR") for c in columns}
+    split = {f.column for f in FREQUENCIES if not f.calendar}      # a split year is text: "2023-24"
+    return {c: ("DATE" if c == "period" else "INTEGER" if c in TIME and c not in split else "VARCHAR") for c in columns}
 
 
 def _create(con, name, columns, rows):
@@ -70,6 +72,7 @@ def no_total(dataset, freq) -> dict:
     """Why a field has no total, for a card: the time columns' (a period is one of the table's
     frequency), then the dataset's own."""
     time = {"year": "one year per row", **{f.part: f"one {f.unit} per row" for f in FREQUENCIES if f.part},
+            **{f.column: f"one {f.unit} per row" for f in FREQUENCIES if f.column != "year"},
             "period": f"one {freq.unit} per row"}
     return {**time, **dataset.no_total}
 
@@ -99,7 +102,8 @@ def card(con, name, title, source, dataset, notes=()):
                 pairs.append(f"{a} x {b}" + ("" if n else " (NOT published)"))
         lines.append("  split together: " + "; ".join(pairs))
     lines += [f"  note: {n}" for n in notes]
-    lines.append(f"  value: {dataset.value_note}")
+    # its indicator's own, when its figures are another kind (PLFS's earnings: averages in rupees)
+    lines.append(f"  value: {dataset.indicators.get(name.rsplit('_', 1)[0], {}).get('value_note', dataset.value_note)}")
     return "\n".join(lines)
 
 
@@ -139,14 +143,28 @@ def check_totals(dataset, t: Table) -> str:
     `rounding`: its indicator's, or its source's). Returns the line for the table's card."""
     indicator = dataset.indicators.get(t.name.rsplit("_", 1)[0], {})
     rounding = indicator.get("rounding", dataset.source["rounding"])
-    checks, problems = totals_problems(Rows(t.rows, t.columns, dataset), rounding)
+    rows, unchecked = t.rows, ""
+    join, time = indicator.get("join"), of_columns(t.columns)
+    if indicator.get("kind") == "amount" and join and not time.within_year:
+        # a back series is carried onto the base figure by figure, so its parts needn't add up
+        # (national accounts' GVA by industry, 1974-75: parts 546,806, total 492,879 crore)
+        rows = [r for r in t.rows if str(r[time.column]) >= join["at"]]
+        unchecked = f"before {join['at']} (the back series, carried onto the base figure by figure) parts needn't add up"
+    checks, problems = totals_problems(Rows(rows, t.columns, dataset), rounding, indicator.get("kind"),
+                                       indicator.get("totals_not_published", ()))
     if problems:
         raise StoreError(f"{t.name}: " + "; ".join(problems))
-    checked = {f: c for f, c in checks.items() if c["groups"]}
-    if not checked:
-        return ""
-    return "each total lies between its parts: " + ", ".join(
-        f"{f} {c['inside']}/{c['groups']}" for f, c in checked.items())
+    checked = {f: c for f, c in checks.items() if c["groups"] and not c.get("share") and not c.get("sum")}
+    summed = {f: c for f, c in checks.items() if c["groups"] and c.get("sum")}
+    shares = {f: c for f, c in checks.items() if c["groups"] and c.get("share")}
+    said = (["each total lies between its parts: " + ", ".join(f"{f} {c['inside']}/{c['groups']}" for f, c in checked.items())]
+            if checked else [])
+    said += (["the parts add up to each total: " + ", ".join(f"{f} {c['inside']}/{c['groups']}" for f, c in summed.items())]
+             + ([unchecked] if unchecked else []) if summed else [])
+    said += [f"the {f} shares add to 100 in {c['inside']}/{c['groups']} groups"
+             + (f"; not in {len(c['incomplete'])}, each lacking a group not published: {'; '.join(c['incomplete'])}"
+                if c["incomplete"] else "") for f, c in shares.items()]
+    return "; ".join(said)
 
 
 def write(path, dataset, tables: list[Table], reference=None) -> dict:
@@ -154,6 +172,14 @@ def write(path, dataset, tables: list[Table], reference=None) -> dict:
     profiles are built from it next and added with `add_profiles`. {table: rows stored}
     Every check runs before the old file is replaced, so a failed build leaves it in use."""
     check_conformed(dataset, tables, reference)
+    # a figure that isn't a number (MoSPI's "nan", read by float() as one: 41 stored in national
+    # accounts before 2026-12-02) stops the build; a source leaves a blank out instead
+    for t in tables:
+        bad = [r for r in t.rows if not isinstance(r["value"], (int, float)) or not math.isfinite(r["value"])]
+        if bad:
+            raise StoreError(f"{t.name}: {len(bad)} figures that aren't numbers, e.g. {bad[0]}")
+    if not all(t.rows for t in tables):
+        raise StoreError(f"tables with no rows: {', '.join(t.name for t in tables if not t.rows)}")
     checked = {t.name: check_totals(dataset, t) for t in tables}
     # a fresh file every build: DuckDB keeps the space of dropped tables, so rebuilding in place
     # grew the file from 2.9 to 5.3 MB
@@ -176,8 +202,9 @@ def write(path, dataset, tables: list[Table], reference=None) -> dict:
 
 def released(con, dataset, names) -> str:
     """What this release covers, from the tables themselves, and a fingerprint of every figure in
-    them, e.g. "PLFS annual 2025 (and 2024); monthly to 2026-10 · data 3f2a91", "CPI monthly to
-    2026-10 (2012 base to 2025-12) · data 1c1399": per frequency its latest period, and tables
+    them, e.g. "PLFS annual 2025 (and 2024); July-June 2017-18 to 2023-24; monthly to 2026-10 ·
+    data 3f2a91", "CPI monthly to 2026-10 (2012 base to 2025-12) · data 1c1399": per frequency its
+    latest period (one a year: its years, from the first when more than two), and tables
     ending sooner (a base no longer published) named by their base. The fingerprint changes when
     MoSPI corrects a figure even though no new period came: a follow-up then knows the earlier
     brief's figures may differ from today's tables."""
@@ -193,7 +220,8 @@ def released(con, dataset, names) -> str:
             continue
         if not f.within_year:
             years = sorted({p for _, ps in mine for p in ps})
-            parts.append(f"{f.name} {years[-1]}" + (f" (and {', '.join(years[:-1])})" if len(years) > 1 else ""))
+            parts.append(f"{f.said} {years[0]} to {years[-1]}" if len(years) > 2 else
+                         f"{f.said} {years[-1]}" + (f" (and {', '.join(years[:-1])})" if len(years) > 1 else ""))
             continue
         last = max(ps[-1] for _, ps in mine)
         sooner = {}

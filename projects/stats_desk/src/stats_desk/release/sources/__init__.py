@@ -1,6 +1,10 @@
-"""Each dataset's source: the one module with what only that dataset needs to become stored
-tables. Every source has the same shape:
+"""Each dataset's source: what only that dataset needs to become stored tables. A dataset whose
+description says everything (the importer's, reviewed) has none of its own: the generic source
+reads its description (generic.py). Every source has the same shape (tests/test_check.py checks
+it is there):
 
+    jobs(mospi) -> [Job]           the downloads that make up the whole dataset (release/update.Job)
+    check(mospi, raw) -> [Job]     those with something new at MoSPI, in a few small requests
     build(raw: Path) -> Built      its downloaded rows (data/raw/<key>) as clean tables
                                    (release/store.Table), with what its profiles must say
 
@@ -12,6 +16,7 @@ figure in two tables and its unstated ages; CPI's two bases and MoSPI's spelling
 
 from dataclasses import dataclass, field
 from importlib import import_module
+from importlib.util import find_spec
 
 
 @dataclass
@@ -24,5 +29,11 @@ class Built:
 
 
 def source(key):
-    """The source module of a dataset: release/sources/<key>.py."""
-    return import_module(f"{__name__}.{key}")
+    """The source of a dataset: its own module, release/sources/<key>.py, where its rows have
+    quirks no description says; else the generic source, built from its description alone
+    (sources/generic.py)."""
+    if find_spec(f"{__name__}.{key}") is not None:
+        return import_module(f"{__name__}.{key}")
+    from ...datasets import DATASETS
+    from .generic import Generic
+    return Generic(DATASETS[key])

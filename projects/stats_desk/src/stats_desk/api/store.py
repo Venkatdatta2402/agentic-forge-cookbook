@@ -12,8 +12,10 @@
     blocks     a free key Groq says is spent, until when (from Groq's Retry-After): the
                backstop for when the count is off
 
-Two stores with the same methods (tests/test_store_contract.py runs the same checks on both):
+Three stores with the same methods (tests/test_store_contract.py runs the same checks on each):
     MemoryStore      tests and local runs (gone on restart; one machine)
+    FileStore        local runs kept on disk (one machine); picked with STATS_DESK_STORE=file,
+                     in STATS_DESK_STORE_DIR (default data/store)
     CosmosStore      Azure; picked with STATS_DESK_STORE=cosmos and STATS_DESK_COSMOS_URL
 
 Who sees what: a few chosen briefs are public examples (`public: True`, set
@@ -21,10 +23,18 @@ by scripts/publish_brief.py); every other brief opens only by its link. Ids are 
 unguessable, so a link is the permission.
 """
 
+import json
+import logging
 import os
+import re
 import secrets
 import time
+from pathlib import Path
 from typing import Protocol
+
+from .. import config
+
+log = logging.getLogger(__name__)
 
 BRIEFS, LEASES, COUNTERS, BLOCKS, USAGE = "briefs", "leases", "counters", "blocks", "usage"
 LEASE = 1_800          # seconds: a question takes 5-10 minutes; this outlasts any
@@ -123,6 +133,73 @@ class MemoryStore:
 
     async def add(self, name, n=1):
         self.counters[name] = self.counters.get(name, 0) + n
+
+
+class FileStore(MemoryStore):
+    """MemoryStore, kept on disk for one machine: each brief a JSON file in <folder>/briefs, the
+    counts, blocks and keys' usage in <folder>/state.json. Saved briefs (and their replays) and
+    the free keys' day outlast a restart. Leases stay in memory: one left by a process that died
+    would only hold its key for nothing. Each file is written whole to a temporary file, then
+    swapped in, so a crash mid-write leaves the last good copy."""
+
+    ID = re.compile(r"[A-Za-z0-9_-]{1,100}")          # new_id's characters: a name, never a path
+
+    def __init__(self, folder, clock=time.time):
+        super().__init__(clock)
+        self.folder = Path(folder)
+        (self.folder / BRIEFS).mkdir(parents=True, exist_ok=True)
+        for path in (self.folder / BRIEFS).glob("*.json"):
+            try:
+                self.docs[path.stem] = json.loads(path.read_text("utf-8"))
+            except (OSError, ValueError) as error:
+                log.error("brief file %s not read: %s", path.name, type(error).__name__)
+        state = self.folder / "state.json"
+        if state.exists():
+            saved = json.loads(state.read_text("utf-8"))
+            self.counters, self.blocks, self.usage = saved[COUNTERS], saved[BLOCKS], saved[USAGE]
+
+    @staticmethod
+    def _write(path, data):
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        for tries_left in (2, 1, 0):                  # OneDrive or a virus scan may hold the file a moment
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if not tries_left:
+                    raise
+                time.sleep(0.2)
+
+    def _brief(self, brief_id):
+        self._write(self.folder / BRIEFS / f"{brief_id}.json", self.docs[brief_id])
+
+    def _state(self):
+        self._write(self.folder / "state.json", {COUNTERS: self.counters, BLOCKS: self.blocks, USAGE: self.usage})
+
+    async def save(self, brief_id, doc):
+        if not self.ID.fullmatch(brief_id):
+            raise ValueError(f"not a brief id: {brief_id!r}")
+        await super().save(brief_id, doc)
+        self._brief(brief_id)
+
+    async def set_public(self, brief_id, public):
+        if not await super().set_public(brief_id, public):
+            return False
+        self._brief(brief_id)
+        return True
+
+    async def add(self, name, n=1):
+        await super().add(name, n)
+        self._state()
+
+    async def block(self, name, seconds):
+        await super().block(name, seconds)
+        self._state()
+
+    async def add_usage(self, name, tokens):
+        await super().add_usage(name, tokens)
+        self._state()
 
 
 class CosmosStore:
@@ -279,8 +356,17 @@ class CosmosStore:
         return sum(n for h, n in hours.items() if h in recent)
 
 
+def file_store() -> FileStore:
+    """The store on disk, in STATS_DESK_STORE_DIR (default data/store): the app's with
+    STATS_DESK_STORE=file, and where eval runs are saved to be replayed (evals/collect_runs.py)."""
+    return FileStore(os.environ.get("STATS_DESK_STORE_DIR") or config.PROJECT / "data" / "store")
+
+
 def from_env() -> Store:
-    if os.environ.get("STATS_DESK_STORE", "memory") == "cosmos":
+    kind = os.environ.get("STATS_DESK_STORE", "memory")
+    if kind == "cosmos":
         return CosmosStore(os.environ["STATS_DESK_COSMOS_URL"],
                            os.environ.get("STATS_DESK_COSMOS_DATABASE", "stats_desk"))
+    if kind == "file":
+        return file_store()
     return MemoryStore()

@@ -1,0 +1,281 @@
+# Household consumption (MoSPI's HCES), described as data: the first dataset with no source module
+# of its own. Drafted by the importer (scripts/import_dataset.py draft hces), reviewed against every
+# row MoSPI serves (downloaded 2026-12-03: 26,492 rows, 9 indicators, scratchpad hces/), and built
+# by the generic source (release/sources/generic.py).
+#
+# What the rows showed, beyond the draft:
+#   - two survey rounds, 2022-23 and 2023-24, each running August to July (MoSPI's press note of
+#     2025-01-30: August 2023 to July 2024): neither a financial nor an agricultural year
+#   - rural and urban figures only, by state and All India: no rural + urban figure anywhere
+#   - most figures with and without imputation (the value of items received free, through the
+#     public distribution system and other schemes): two measures. MPCE by fractile class and the
+#     quantities consumed are published without imputation only
+#   - household types differ by sector: rural ones split agriculture and non-agriculture, urban
+#     ones don't (both have "Others" and "all")
+#   - spending by item category has no all-items row: food and non-food totals, which add up to
+#     MPCE (indicator 1) -- except in six states, below
+#   - blanks written "-" (a group too thin to publish: Ladakh's rural OBC, Goa's rural salaried
+#     farm households); one fractile written " 5-10"
+
+key = "hces"
+name = "HCES"
+publisher = "MoSPI"
+subject = "household consumption spending in India"
+holds = "average monthly spending per person (MPCE) by state, rural and urban, in the survey years 2022-23 and 2023-24 (August to July): by fractile class (poorest 5% to richest 5%), household type and social group; spending on food, non-food and each item category under them, and their shares; cereals consumed (kg) and their value; the Gini coefficient of spending"
+value_note = "a published average per person per month (₹ or kg), a share of spending (%) or a Gini coefficient; never add or average rows -- use the total rows"
+cannot = "give a rural + urban figure (only rural and urban apart), district or city figures, incomes or poverty lines, or years before 2022-23"
+groups_mean = "MPCE = monthly per capita consumption expenditure, spending per person; fractile 0-5 = the poorest 5% of people by spending, 95-100 the richest 5%; imputation = with the value of items received free counted; household_type = the household's main income: self-employed, regular wage or salaried, casual labour"
+describes = "spending there"
+describes_in = "spending in them"
+everyone = "all households"
+
+[web]
+survey = "Household Consumption Expenditure Survey"
+topic = "household spending"
+asks = "what households spend, and on what"
+questions = ["How much does a rural household spend per person each month?", "What share of spending goes on food?"]
+
+[source]
+mcp = "HCES"
+# get_data needs only indicator_code: every year, state, sector, imputation and breakdown comes
+# in one request a code (probed 2026-12-03)
+required = []
+conform_to = "plfs"
+# MPCE in whole rupees (half of 1); the finer figures say their own
+rounding = 0.5
+columns = { year = "aug_july", state = "state", sector = "sector", imputation_type = "imputation", mpce_fractile_classes = "fractile", item_category = "item_category", cereal = "cereal", employment_of_households = "household_type", social_group = "social" }
+other_columns = ["indicator", "unit"]
+# MoSPI's unit -> ours: a row in any other stops the build
+units = { "₹" = "₹", "%" = "%", "Kg." = "kg", "-" = "" }
+# MoSPI's mark for a figure it doesn't publish
+blanks = ["-"]
+# groups whose rows repeat another group's figures (release/sources/generic.py: found by the build,
+# named here once it is known which is wrong). In 2022-23's rural spending by item, without
+# imputation, six states carry the figures of the states six places before them alphabetically:
+# their food and non-food totals add to that state's MPCE (indicator 1), not their own (Goa's,
+# ₹4,870 against its ₹7,367); their with-imputation rows, and their shares, add up as they should
+copies = [
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Goa", sector = "rural", imputation = "without imputation" }, same_as = "Andhra Pradesh", why = "its food and non-food totals add to Andhra Pradesh's MPCE" },
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Gujarat", sector = "rural", imputation = "without imputation" }, same_as = "Arunachal Pradesh", why = "its food and non-food totals add to Arunachal Pradesh's MPCE" },
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Haryana", sector = "rural", imputation = "without imputation" }, same_as = "Assam", why = "its food and non-food totals add to Assam's MPCE" },
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Himachal Pradesh", sector = "rural", imputation = "without imputation" }, same_as = "Bihar", why = "its food and non-food totals add to Bihar's MPCE" },
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Jharkhand", sector = "rural", imputation = "without imputation" }, same_as = "Chhattisgarh", why = "its food and non-food totals add to Chhattisgarh's MPCE" },
+  { table = "mpceitem_augjuly", where = { aug_july = "2022-23", state = "Karnataka", sector = "rural", imputation = "without imputation" }, same_as = "Delhi", why = "its food and non-food totals add to Delhi's MPCE" },
+]
+
+[source.conform.state]
+"Dadra & Nagar Haveli and Daman & Diu" = "Dadra & Nagar Haveli & Daman & Diu"
+[source.conform.sector]
+Rural = "rural"
+Urban = "urban"
+[source.conform.imputation]
+"Without Imputation" = "without imputation"
+"With Imputation" = "with imputation"
+[source.conform.fractile]
+All = "all"
+[source.conform.cereal]
+"Total Cereals" = "all cereals"
+[source.conform.household_type]
+All = "all"
+[source.conform.social]
+All = "all"
+"Scheduled Tribe" = "scheduled tribe"
+"Scheduled Caste" = "scheduled caste"
+"Other Backward Class" = "other backward class"
+Others = "others"
+
+[tables.augjuly]
+columns = ["aug_july", "imputation", "state", "sector", "fractile", "item_category", "spent_on", "cereal", "household_type", "social"]
+source = "MoSPI HCES, survey years August to July"
+
+[groups.spending]
+name = "spending per person"
+holds = "MPCE by state, rural and urban; across fractile classes, household types and social groups; the Gini coefficient of spending"
+
+[groups.items]
+name = "spending by item"
+holds = "spending per person on food, non-food and each item category under them (cereal, milk, fuel, education, medical care...), and their share of all spending; cereals consumed in kg and their value"
+
+[indicators.mpce]
+group = "spending"
+code = 1
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector"]
+totals_not_published = ["sector"]
+unit = "₹"
+name = "monthly per capita consumption expenditure (MPCE)"
+means = "average spending per person in a month on everything a household consumes, in rupees: its monthly consumption expenditure divided by its members"
+words = '\bMPCE\b|per (?:capita|head|person) (?:consumption|spending|expenditure)|(?:consumption|spending|expenditure) per (?:capita|head|person)|household (?:consumption|spending)|monthly spending'
+
+[indicators.mpcefractile]
+group = "spending"
+code = 2
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "fractile"]
+totals_not_published = ["sector"]
+unit = "₹"
+name = "MPCE by fractile class"
+means = "average MPCE of each fractile class: people ranked by their household's MPCE, from the poorest 5% (0-5) to the richest 5% (95-100); without imputation only"
+words = '\bfractiles?\b|poorest|richest|bottom \d+ ?%|top \d+ ?%'
+
+[indicators.mpceitem]
+group = "items"
+code = 3
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "item_category"]
+totals_not_published = ["sector", "item_category"]
+unit = "₹"
+rounding = 0.005
+name = "MPCE by item category"
+means = "average monthly spending per person on each item category, in rupees: food items, then fuel, education, medical care, rent, conveyance, durable goods and more; the food and non-food totals add up to MPCE"
+words = '(?:spend(?:s|ing)?|expenditure) on (?!average)|food spending|non-food'
+
+[indicators.itemshare]
+group = "items"
+code = 4
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "spent_on"]
+rename = { item_category = "spent_on" }
+totals_not_published = ["sector"]
+unit = "%"
+rounding = 0.005
+name = "share of MPCE by item category"
+means = "the % of all spending per person that goes on each item category; the food and non-food totals add to 100"
+words = 'share of (?:spending|expenditure|the budget|budget)|budget share|food share'
+
+[indicators.cerealqty]
+group = "items"
+code = 5
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "cereal"]
+totals_not_published = ["sector"]
+unit = "kg"
+rounding = 0.0005
+name = "cereals consumed per person (kg)"
+means = "average quantity of cereals consumed per person in a month, in kg: rice, wheat, coarse grains and other cereals; without imputation only"
+words = '\b(?:kg|kilo(?:gram)?s?|quantity|quantities)\b.{0,40}\b(?:cereals?|rice|wheat|grains?)\b|\b(?:cereals?|rice|wheat|grains?)\b.{0,40}\b(?:kg|kilo(?:gram)?s?|quantity|quantities|consumed)\b'
+
+[indicators.cerealvalue]
+group = "items"
+code = 6
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "cereal"]
+totals_not_published = ["sector"]
+unit = "₹"
+rounding = 0.005
+name = "value of cereals consumed per person"
+means = "average monthly value per person of the cereals a household consumed, in rupees; with imputation, cereals received free counted at their value"
+words = '\b(?:value|worth|spend(?:s|ing)?)\b.{0,40}\b(?:cereals?|rice|wheat|coarse grains)\b'
+
+[indicators.mpcehousehold]
+group = "spending"
+code = 7
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "household_type"]
+totals_not_published = ["sector"]
+unit = "₹"
+name = "MPCE by household type"
+means = "average MPCE by the household's main source of income: self-employed, regular wage or salaried, casual labour, others; rural households split each by agriculture and non-agriculture"
+words = '(?:household types?|self[- ]employed households?|casual labour households?|salaried households?)'
+
+[indicators.mpcesocial]
+group = "spending"
+code = 8
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector", "social"]
+totals_not_published = ["sector"]
+unit = "₹"
+name = "MPCE by social group"
+means = "average MPCE by the household's social group: scheduled tribe, scheduled caste, other backward class, others"
+words = '(?:MPCE|spending|consumption|expenditure)\b.{0,60}\b(?:social groups?|castes?|tribes?|\bOBC)|(?:social groups?|castes?|tribes?|\bOBC)\b.{0,60}\b(?:MPCE|spend|consum|expenditure)'
+
+[indicators.gini]
+group = "spending"
+code = 9
+tables = ["augjuly"]
+fields = ["imputation", "state", "sector"]
+totals_not_published = ["sector"]
+unit = ""
+rounding = 0.0005
+name = "Gini coefficient of consumption spending"
+means = "the Gini coefficient of spending per person: 0 if everyone spent the same, nearer 1 the more unequal"
+words = '\bgini\b|inequalit(?:y|ies)|unequal'
+
+[[identities]]
+pairs = [["mpce", "mpcefractile"], ["mpce", "mpcehousehold"], ["mpce", "mpcesocial"], ["mpcefractile", "mpcehousehold"], ["mpcefractile", "mpcesocial"], ["mpcehousehold", "mpcesocial"]]
+because = "each one's 'all' row is MPCE itself"
+
+[[identities]]
+pairs = [["mpceitem", "itemshare"]]
+because = "a share is the spending on an item divided by MPCE"
+
+# Dimensions. `imputation` is a measure: two different figures, never mixed (a finding is rechecked
+# on the other)
+[dimensions.imputation]
+role = "measure"
+default = "without imputation"
+no_total = "two different measures (without imputation: what households spent, MoSPI's headline; with imputation: also the value of items received free); never mix them"
+side_by_side = "two different measures; never mix them"
+names = { "without imputation" = "without imputation (MoSPI's headline)", "with imputation" = "with free items counted (imputed)" }
+synonyms = { "with imputation" = ["imputed", "including free items", "with free items"], "without imputation" = ["unimputed", "headline"] }
+
+# conformed with PLFS: the same values and total (plfs.toml). HCES publishes All India, never a
+# rural + urban figure (every indicator's totals_not_published)
+[dimensions.state]
+total = "All India"
+plural = "states"
+across = true
+small_groups = true    # a sample survey: a far-off small territory may be a thin sample
+
+[dimensions.sector]
+total = "rural + urban"
+synonyms = { rural = ["rural areas", "villages"], urban = ["urban areas", "towns", "cities", "towns and cities"] }
+
+[dimensions.fractile]
+total = "all"
+plural = "fractile classes"
+synonyms = { "0-5" = ["poorest 5%", "bottom 5%"], "95-100" = ["richest 5%", "top 5%"] }
+
+# no all-items row: MPCE is its own table (mpce)
+[dimensions.item_category]
+total = "all items"
+contains = { "Food Total" = "contains every food category", "Non-Food Total" = "contains every non-food category" }
+parts_of = { "Food Total" = ["Cereal", "Cereal Substitutes", "Gram", "Pulses and Pulse Products", "Sugar", "Salt", "Milk and Milk Products", "Vegetables", "Fruits (fresh)", "Fruits (dry)", "Egg, Fish & Meat", "Edible Oil", "Spices", "Beverages, Processed Food, etc."], "Non-Food Total" = ["Pan, Tobacco & Intoxicants", "Fuel and Light", "Toilet Articles", "Other Household Consumables", "Education", "Medical (Hospitalization)", "Medical (Non- Hospitalization)", "Conveyance", "Consumer Services Excluding Conveyance", "Entertainment", "Rent", "Other Taxes & Cesses", "Clothing & Bedding", "Footwear", "Durable Goods"] }
+
+[dimensions.spent_on]
+role = "share"
+no_total = "shares of all spending adding to 100 (the food and non-food totals); name one or more, or compare across them"
+contains = { "Food Total" = "contains every food category", "Non-Food Total" = "contains every non-food category" }
+parts_of = { "Food Total" = ["Cereal", "Cereal Substitutes", "Gram", "Pulses and Pulse Products", "Sugar", "Salt", "Milk and Milk Products", "Vegetables", "Fruits (fresh)", "Fruits (dry)", "Egg, Fish & Meat", "Edible Oil", "Spices", "Beverages, Processed Food, etc."], "Non-Food Total" = ["Pan, Tobacco & Intoxicants", "Fuel and Light", "Toilet Articles", "Other Household Consumables", "Education", "Medical (Hospitalization)", "Medical (Non- Hospitalization)", "Conveyance", "Consumer Services Excluding Conveyance", "Entertainment", "Rent", "Other Taxes & Cesses", "Clothing & Bedding", "Footwear", "Durable Goods"] }
+
+# rice + wheat + coarse grains + other cereals = all cereals, in kg and in rupees; All India is
+# an average of the states, so only this field is checked by its sum
+[dimensions.cereal]
+total = "all cereals"
+adds_up = true
+
+[dimensions.household_type]
+total = "all"
+
+[dimensions.social]
+total = "all"
+empty_is_total = true
+synonyms = { "scheduled caste" = ["SC", "scheduled castes"], "scheduled tribe" = ["ST", "scheduled tribes"], "other backward class" = ["OBC", "other backward classes"] }
+
+# Examples in the instructions and tool descriptions, in this dataset's groups. Never the
+# eval's groups: an example that answers a test question steers it (tests/test_check.py).
+[examples]
+one_group = { state = "Odisha", sector = "rural", social = "scheduled tribe" }
+by = "state"
+some_groups = { sector = ["rural", "urban"] }
+several_groups = [{ state = "Odisha", sector = "rural" }, { household_type = "Casual labour", sector = "urban" }]
+group_in_list = { sector = "rural", social = "scheduled caste" }
+every_group = "by state"
+few_groups = "rural and urban"
+differ_groups = "rural households in one state, and urban ones"
+value_lists = '{"sector": ["rural", "urban"], "period": ["2022-23", "2023-24"]}'
+compare_where = "rural households only"
+gap = "`field` sector, `a` urban, `b` rural"
+average_groups = "rural and urban MPCE don't average to everyone's"
+relate = "spending (x_table mpce_augjuly) and its inequality (y_table gini_augjuly)"
+relate_by = "social"

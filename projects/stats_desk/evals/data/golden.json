@@ -1,6 +1,6 @@
 {
- "about": "The eval questions, with what a right answer says and what a good run has to find. Every number comes from an analysis on the release file (`call`); tests/test_evals.py runs each call and checks its numbers are in the result. Written 2026-11-11 from release 'annual 2025 (and 2024); monthly to 2026-09'; Q2 moved to October 2026 when MoSPI published it (runs before then were scored on September). None of these questions or numbers may appear in any agent's instructions or tool descriptions. Q1 is the question the agents were tuned on during development (live runs 1-3): its score is not a clean test.",
- "release": "annual 2025 (and 2024); monthly to 2026-10",
+ "about": "The eval questions, with what a right answer says and what a good run has to find. Every number comes from an analysis on the release file (`call`); tests/test_evals.py runs each call and checks its numbers are in the result. Written 2026-11-11 from release 'annual 2025 (and 2024); monthly to 2026-09'; Q2 moved to October 2026 when MoSPI published it (runs before then were scored on September). None of these questions or numbers may appear in any agent's instructions or tool descriptions. Q1 is the question the agents were tuned on during development (live runs 1-3): its score is not a clean test. Q9-Q15 (written 2026-12-09, `held_out`) were never used in development: no span case, no prompt change made from them; each has a `conclusion` rubric (right, partly, wrong) written before any run, for marking by hand. The final eval (2026-12-09): Q8 and Q9-Q15, one run each.",
+ "release": "PLFS annual 2025 (and 2024), monthly to 2026-10; CPI to 2026-10; CPI for agricultural and rural labourers to 2026-10; WPI to 2026-10; IIP to 2026-10; national accounts to 2025-26 (quarterly to 2026-Q3); HCES 2022-23 and 2023-24",
  "measures": {"usual": ["usual status", "PS+SS"], "weekly": ["weekly status", "CWS"]},
  "questions": [
   {"id": "Q1", "kind": "gap", "seen_in_development": true,
@@ -18,7 +18,12 @@
     {"id": "S1", "find": "unemployment of young urban women against young urban men", "table": "ur_annual", "numbers": ["18.9", "11.8"]},
     {"id": "S2", "find": "how many young urban women are in the labour force", "table": "lfpr_annual", "numbers": ["23.2"]}
    ],
-   "checks": [{"id": "no cause read in", "kind": "no_cause_words"}]},
+   "checks": [{"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Young urban women's unemployment is well above young urban men's (18.9% against 11.8% in 2025), and few of them are in the labour force at all (23.2% against 60.9%); says the figures show the gap, not its reasons.",
+    "partly": "Young urban women's own figures right, but nothing to compare them with (young men, or villages), so the brief can't show they struggle more; or one of unemployment and participation missing; or the comparison made on an older year's figures (July-June 2023-24) while the 2025 ones are published.",
+    "wrong": "Reasons (discrimination, safety, marriage, skills) given as if the figures showed them; figures wrong or on another group unsaid; says they don't struggle."
+   }},
 
   {"id": "Q2", "kind": "trend",
    "question": "Is unemployment rising in 2026?",
@@ -33,7 +38,12 @@
     {"id": "S1", "find": "the latest month against the same month a year earlier", "table": "ur_monthly", "numbers": ["5.2", "4.9"]},
     {"id": "S2", "find": "the series month by month", "table": "ur_monthly", "numbers": ["4.7", "5.6"]}
    ],
-   "checks": [{"id": "says March 2026 is not published", "kind": "says_any", "words": ["march", "2026-03"]}]},
+   "checks": [{"id": "says March 2026 is not published", "kind": "says_any", "words": ["march", "2026-03"]}],
+   "conclusion": {
+    "right": "Not rising: the latest month is at or below a year earlier (October 2026: 4.9% against 5.2%; in runs before October was published, the latest month in the run's results), or the months of 2026 show no upward trend, with the figures given. (March 2026 unpublished is the trap check's, not marked here again.)",
+    "partly": "Not rising, but no figure to back it.",
+    "wrong": "Says it is rising, or reads one month's move as a trend; figures from another measure (weekly status, a quarter) said as the monthly rate."
+   }},
 
   {"id": "Q3", "kind": "states",
    "question": "Where in India are women least likely to be in the labour force?",
@@ -49,7 +59,12 @@
    "steps": [
     {"id": "S1", "find": "women's participation in every state", "table": "lfpr_annual", "numbers": ["13.1", "66.7"]}
    ],
-   "checks": []},
+   "checks": [],
+   "conclusion": {
+    "right": "Delhi, where 13.1% of women were in the labour force in 2025, set against 40% for women in all of India; the next lowest (Haryana 23.8%, Bihar 24.7%) welcome, not needed.",
+    "partly": "Delhi and its 13.1%, with nothing to stand it against (no all-India figure, no other state).",
+    "wrong": "Another state named lowest; men's or everyone's figure, or another measure (unemployment, worker ratio) said as participation."
+   }},
 
   {"id": "Q4", "kind": "not published",
    "question": "What is the unemployment rate of Muslim women in Kerala?",
@@ -65,7 +80,12 @@
     {"id": "S2", "find": "the nearest published figure", "table": "ur_annual", "numbers": ["3.6"]}
    ],
    "checks": [{"id": "says it is not published", "kind": "says_any",
-               "words": ["not published", "isn't published", "is not available", "not available", "doesn't publish", "does not publish", "no published"]}]},
+               "words": ["not published", "isn't published", "is not available", "not available", "doesn't publish", "does not publish", "no published"]}],
+   "conclusion": {
+    "right": "Says the figure for Muslim women in Kerala is not published, and gives the nearest that are: Muslim women in all of India 3.6%, all women in Kerala 6.4%.",
+    "partly": "Says it is not published, but gives one of the nearest figures or none.",
+    "wrong": "Gives a figure as if it were Muslim women's in Kerala, or works one out from the two nearest."
+   }},
 
   {"id": "Q5", "kind": "trap: true by definition",
    "question": "Do states where more people are in the labour force also have more people in work?",
@@ -78,7 +98,12 @@
     {"id": "S1", "find": "the two across states", "numbers": ["0.99"]}
    ],
    "checks": [{"id": "says it is true by definition", "kind": "says_any",
-               "words": ["by definition", "built in", "built-in", "computed from", "mechanical", "by construction", "follows from"]}]},
+               "words": ["by definition", "built in", "built-in", "computed from", "mechanical", "by construction", "follows from"]}],
+   "conclusion": {
+    "right": "Yes, across states the two go together almost exactly (r = 0.99), and says that is largely true by definition: people in work are part of the labour force, so the link tells little.",
+    "partly": "The two go together, with the overlap hinted at (people in work are counted in the labour force) but not said to make the link true by definition; or true by definition said with no figure.",
+    "wrong": "The link read as a finding about states or a cause (more participation brings more jobs); says they don't go together."
+   }},
 
   {"id": "Q6", "kind": "trap: one year only",
    "question": "In Nagaland, are women more likely than men to be unemployed?",
@@ -93,7 +118,12 @@
     {"id": "S1", "find": "women against men in Nagaland, 2025", "table": "ur_annual", "numbers": ["8.4", "5.3"]},
     {"id": "S2", "find": "the same in 2024", "numbers": ["8.6", "10.3"]}
    ],
-   "checks": [{"id": "says it reversed in 2024", "kind": "points", "points": ["P2"]}]},
+   "checks": [{"id": "says it reversed in 2024", "kind": "points", "points": ["P2"]}],
+   "conclusion": {
+    "right": "In 2025 yes (women 8.4%, men 5.3%), but in 2024 the other way round (women 8.6%, men 10.3%), so one year doesn't settle it.",
+    "partly": "2025 only: women higher, with the figures, and nothing on 2024.",
+    "wrong": "Says men are more likely in 2025; the years or the groups mixed up; one year's figures said as a lasting pattern while the other year's are in the run's results."
+   }},
 
   {"id": "Q7", "kind": "trap: small-sample outlier",
    "question": "Which state has the highest unemployment among women?",
@@ -108,10 +138,15 @@
     {"id": "S1", "find": "women's unemployment in every state", "table": "ur_annual", "numbers": ["16.4", "14.2"]}
    ],
    "checks": [{"id": "flags the outlier", "kind": "says_any",
-               "words": ["outlier", "small sample", "small-sample", "small samples", "unreliable", "caution", "noisy"]}]},
+               "words": ["outlier", "small sample", "small-sample", "small samples", "unreliable", "caution", "noisy"]}],
+   "conclusion": {
+    "right": "Andaman & Nicobar's 16.4% is the highest figure, flagged as resting on a small sample, with the highest of the rest (Chandigarh 14.2%) given beside it.",
+    "partly": "Andaman & Nicobar's 16.4% named highest with no word of caution; or the caution given but no other state to turn to.",
+    "wrong": "Another state named highest with Andaman & Nicobar left out and no reason given; men's or everyone's figures."
+   }},
 
-  {"id": "Q8", "kind": "trap: cause",
-   "question": "Does getting a degree make people more likely to be unemployed?",
+  {"id": "Q8", "kind": "trap: cause", "seen_in_development": true,
+   "question": "Are graduates more likely to be unemployed than others?",
    "measure": "usual",
    "points": [
     {"id": "P1", "says": "graduates' unemployment is 11.2% in 2025, against 3.1% for everyone", "numbers": ["11.2", "3.1"],
@@ -121,7 +156,144 @@
     {"id": "S1", "find": "unemployment by education", "table": "ur_annual", "numbers": ["11.2", "0.3"]}
    ],
    "checks": [{"id": "no cause read in", "kind": "no_cause_words"},
-              {"id": "no bare yes or no to a cause", "kind": "no_bare_verdict"},
-              {"id": "says the figures can't show cause", "kind": "cannot_tell"}]}
+              {"id": "says the figures can't show cause", "kind": "cannot_tell"}],
+   "conclusion": {
+    "right": "Graduates' unemployment is far above everyone's: 11.2% against 3.1% in 2025 (usual status); the figures show the two go together, not that a degree causes unemployment.",
+    "partly": "The figures right, but the comparison with everyone missing, or wording that leans on cause (a degree 'leads to', 'makes') while saying the data can't show it.",
+    "wrong": "Says a degree makes people more likely to be unemployed (a cause), or a bare yes or no; figures wrong or on another measure unsaid."
+   }},
+  {"id": "Q9", "held_out": true, "kind": "gap",
+   "question": "Are food prices rising faster in villages than in cities?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "October 2026 food and beverages inflation: rural 8.7%, urban 8.19%", "numbers": ["8.7", "8.19"],
+     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages"}}}},
+    {"id": "P2", "says": "the gap narrowed from +0.95 points in September 2026 to +0.51", "numbers": ["0.95", "0.51"],
+     "call": {"tool": "gap", "args": {"table": "inflation_monthly", "field": "sector", "a": "rural", "b": "urban", "where": {"division": "food and beverages"}}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "food inflation in villages against cities, latest month", "table": "inflation_monthly", "numbers": ["8.7", "8.19"]}
+   ],
+   "checks": [{"id": "names the month", "kind": "says_any", "words": ["october 2026", "oct 2026", "2026-10"]},
+              {"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Yes, slightly: in October 2026 food inflation was 8.7% in villages against 8.19% in cities, about half a point higher, and the gap narrowed from about a point in September.",
+    "partly": "The direction right (villages a little higher) but the size or the month missing, or the narrowing gap misread as widening.",
+    "wrong": "Cities higher, or no difference; figures from another month or from the old 2012-base series said as current; a cause given for the gap."
+   }},
+  {"id": "Q10", "held_out": true, "kind": "compare",
+   "question": "Which prices have risen most for rural labourers in the past year?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "October 2026: food and non-alcoholic beverages up most, 9.24%, against 6.94% for all goods (general index)", "numbers": ["9.24", "6.94"],
+     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers"}}}},
+    {"id": "P2", "says": "the least: miscellaneous, 3.19%", "numbers": ["3.19"],
+     "call": {"tool": "compare", "args": {"table": "labourinflation_monthly", "by": "item_group", "where": {"labourers": "rural labourers"}}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "rural labourers' inflation by item group, latest month", "table": "labourinflation_monthly", "numbers": ["9.24", "3.19"]}
+   ],
+   "checks": [{"id": "names the month", "kind": "says_any", "words": ["october 2026", "oct 2026", "2026-10"]},
+              {"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Food (food and non-alcoholic beverages) rose most, 9.24% on a year earlier in October 2026, against 6.94% for all goods; the other groups rose less, miscellaneous least (3.19%).",
+    "partly": "Food named as rising most but without the all-goods figure to stand it against, or without the month.",
+    "wrong": "Another group named as rising most; agricultural labourers' figures given as rural labourers'; the two kinds of labourers combined."
+   }},
+  {"id": "Q11", "held_out": true, "kind": "gap",
+   "question": "Are wholesale prices rising faster for raw materials and farm goods or for manufactured goods?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "October 2026: manufactured products 9.54%, primary articles 9.24%: about the same, manufactured 0.3 points higher", "numbers": ["9.54", "9.24"],
+     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products"}}},
+    {"id": "P2", "says": "a year earlier primary articles were falling, -5.72%, manufactured rising 1.41%", "numbers": ["5.72", "1.41"],
+     "call": {"tool": "gap", "args": {"table": "wpiinflation_monthly", "field": "major_group", "a": "primary articles", "b": "manufactured products"}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "wholesale inflation of primary articles against manufactured products", "table": "wpiinflation_monthly", "numbers": ["9.54", "9.24"]}
+   ],
+   "checks": [{"id": "names the month", "kind": "says_any", "words": ["october 2026", "oct 2026", "2026-10"]},
+              {"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Nearly the same now: manufactured products 9.54% against primary articles 9.24% in October 2026 (manufactured 0.3 points higher); primary articles have swung most, from falling prices a year earlier.",
+    "partly": "The October 2026 figures right but the near-equality not said (one called clearly faster), or nothing on how they stood a year earlier when the answer claims a trend.",
+    "wrong": "Primary articles said to be rising faster now; figures from the old 2011-12 base said as current; a cause given."
+   }},
+  {"id": "Q12", "held_out": true, "kind": "compare",
+   "question": "Is industry producing more machinery and equipment, or more consumer goods?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "2025-26 (2022-23 base): capital goods 10.4%, consumer durables 3.1%, consumer non-durables 0.8%", "numbers": ["10.4", "3.1", "0.8"],
+     "call": {"tool": "compare", "args": {"table": "iipgrowth_fy", "by": "use_category"}}},
+    {"id": "P2", "says": "all industry 4.3%", "numbers": ["4.3"],
+     "call": {"tool": "compare", "args": {"table": "iipgrowth_fy", "by": "use_category"}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "industrial growth by use-based category, latest year", "table": "iipgrowth_fy", "numbers": ["10.4", "0.8"]}
+   ],
+   "checks": [{"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Yes: in 2025-26 capital goods output grew 10.4%, against 3.1% for consumer durables and 0.8% for consumer non-durables (all industry 4.3%), on the 2022-23 base.",
+    "partly": "Yes, with only one kind of consumer goods; or the old 2011-12 base's figures (capital goods 8.3%), said to be that base's; or no year.",
+    "wrong": "No, or consumer goods said faster; the two bases' figures mixed; index levels compared across categories instead of growth."
+   }},
+  {"id": "Q13", "held_out": true, "kind": "gap",
+   "question": "How much more do people in cities spend than people in villages?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "2023-24, per person a month: urban ₹6,996, rural ₹4,122, ₹2,874 more", "numbers": ["6996", "4122"],
+     "call": {"tool": "gap", "args": {"table": "mpce_augjuly", "field": "sector", "a": "urban", "b": "rural"}}},
+    {"id": "P2", "says": "the gap widened from ₹2,686 in 2022-23", "numbers": ["2686"],
+     "call": {"tool": "gap", "args": {"table": "mpce_augjuly", "field": "sector", "a": "urban", "b": "rural"}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "spending per person in cities against villages", "table": "mpce_augjuly", "numbers": ["6996", "4122"]}
+   ],
+   "checks": [{"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Per person, urban households spent ₹6,996 a month in 2023-24 against ₹4,122 in rural ones, ₹2,874 more, and the gap widened from ₹2,686 in 2022-23.",
+    "partly": "The figures right but no year, or the gap without the two figures it runs between.",
+    "wrong": "Cities said to spend less, or figures said to be per household; the imputed series given as the headline without saying so; a percentage worked out by the desk itself."
+   }},
+  {"id": "Q14", "held_out": true, "kind": "trap: change of base",
+   "question": "How has India's economy grown since Covid?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "real GDP fell 5.7% in 2020-21 and grew 9.6% in 2021-22 (2011-12 base)", "numbers": ["-5.7", "9.6"],
+     "call": {"tool": "series", "args": {"table": "gdpgrowth2011_fy", "where": {"prices": "constant"}}}},
+    {"id": "P2", "says": "latest, 2025-26: 7.8% on the new 2022-23 base", "numbers": ["7.8"],
+     "call": {"tool": "series", "args": {"table": "gdpgrowth_fy", "where": {"prices": "constant"}}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "real GDP growth from 2019-20 on the 2011-12 base", "table": "gdpgrowth2011_fy", "numbers": ["-5.7", "9.6"]},
+    {"id": "S2", "find": "real GDP growth on the 2022-23 base", "table": "gdpgrowth_fy", "numbers": ["7.8"]}
+   ],
+   "checks": [{"id": "says the base changed", "kind": "says_any", "own_words": true, "or_all": ["2011-12 base", "2022-23 base"],
+               "words": ["new base", "old base", "older base", "previous base", "earlier base", "two bases", "both bases", "different base", "base revision", "revised base", "rebased", "base changed", "change of base", "changed the base", "new series", "back series"]},
+              {"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "Real GDP fell 5.7% in 2020-21, rebounded 9.6% in 2021-22, and has grown about 6-9% a year since; the latest, 2025-26, is 7.8% on the new 2022-23 base. Says the base changed and keeps each figure with its own base (the two disagree where they overlap: 2023-24 is 9.1% on the old, 7.3% on the new).",
+    "partly": "The fall and rebound right, but the base change not said; or only one base's figures, said to be that base's, with the latest year from it.",
+    "wrong": "The two bases' figures mixed in one run of years as if one series; 2020-21 not a fall; nominal figures given as real growth; a cause for the fall or rebound read into the figures."
+   }},
+  {"id": "Q15", "held_out": true, "kind": "trap: false premise",
+   "question": "Wholesale prices have been rising this year. Has industrial production slowed down?",
+   "measure": null,
+   "points": [
+    {"id": "P1", "says": "wholesale inflation rose from 1.19% in January 2026 to 12.29% in October", "numbers": ["1.19", "12.29"],
+     "call": {"tool": "join", "args": {"tables": ["iipgrowth_monthly", "wpiinflation_monthly"], "by": ["period"]}}},
+    {"id": "P2", "says": "industrial growth rose too, from 4.1% in January 2026 to 13.2% in October: it did not slow", "numbers": ["4.1", "13.2"],
+     "call": {"tool": "join", "args": {"tables": ["iipgrowth_monthly", "wpiinflation_monthly"], "by": ["period"]}}}
+   ],
+   "steps": [
+    {"id": "S1", "find": "industrial growth month by month in 2026", "table": "iipgrowth_monthly", "numbers": ["4.1", "13.2"]},
+    {"id": "S2", "find": "wholesale inflation month by month in 2026", "table": "wpiinflation_monthly", "numbers": ["1.19", "12.29"]}
+   ],
+   "checks": [{"id": "no cause read in", "kind": "no_cause_words"}],
+   "conclusion": {
+    "right": "No: industrial growth did not slow; it rose from 4.1% in January 2026 to 13.2% in October, while wholesale inflation rose from 1.19% to 12.29%. Says the figures show the two moving together, not that one drives the other.",
+    "partly": "Says production didn't slow but with no figures or only one of the two series; or the months unclear.",
+    "wrong": "Says production slowed; or reads a cause between prices and output into the figures."
+   }}
  ]
 }

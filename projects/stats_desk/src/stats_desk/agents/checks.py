@@ -94,7 +94,9 @@ def outliers_in(result):
 
 # the one number that says which way a result points: a gap's overall size, a correlation;
 # with what it is ("women minus men", "the correlation across states")
-DIRECTION = {"gap": re.compile(r"overall: .*?; (?P<what>.+? minus .+?) = (?P<n>[+-]?\d+(?:\.\d+)?) points"),
+# (a gap of an amount is in rupees: "= -₹7,040")
+DIRECTION = {"gap": re.compile(r"overall: .*?; (?P<what>.+? minus .+?) = (?P<n>[+-]?\d+(?:\.\d+)?) points"
+                               r"|overall: .*?; (?P<what_rs>.+? minus .+?) = (?P<rs>[+-]₹[\d,]+(?:\.\d+)?)"),
              # "36 states: ordinary correlation r = ...": the points (states, items, months) as relate names them
              "relate": re.compile(r"\d+ (?P<points>[\w -]+?): ordinary correlation r = (?P<n>-?\d+(?:\.\d+)?)")}
 HEADER = re.compile(r"^((?:in|on) .+):$")
@@ -115,17 +117,26 @@ def held(analysis, result, recheck):
     found = pattern.search(result) if pattern else None
     if found is None:
         return []
-    now = float(found["n"])
-    what, unit = (found["what"], " points") if analysis == "gap" else (f"the correlation across {found['points']}", "")
+
+    def number(m):          # "+3.1", or a rupee gap "-₹7,040"
+        return float(m["n"]) if m["n"] is not None else float(m["rs"].replace("₹", "").replace(",", ""))
+
+    now = float(found["n"]) if analysis != "gap" else number(found)
+    rupees = analysis == "gap" and found["n"] is None
+    what, unit = ((found["what_rs"] if rupees else found["what"], " points") if analysis == "gap"
+                  else (f"the correlation across {found['points']}", ""))
+
+    def written(x):
+        return f"{'-' if x < 0 else '+'}₹{abs(x):,.0f}" if rupees else f"{x:+g}{unit}"
     out, label, body = [], None, []
     for line in recheck.split("\n")[1:] + ["in end:"]:
         header = HEADER.match(line)
         if header:
             there = pattern.search("\n".join(body)) if label else None
             if there and abs(now) >= 0.05:
-                there = float(there["n"])
-                said = (f"{what} was {now:+g}{unit} in the finding ({_setting(result)}), "
-                        f"{there:+g}{unit} {label}")
+                there = float(there["n"]) if analysis != "gap" else number(there)
+                said = (f"{what} was {written(now)} in the finding ({_setting(result)}), "
+                        f"{written(there)} {label}")
                 if there * now < 0 and abs(there) >= 0.05:
                     out.append(f"reversed {label}: {said}; the finding doesn't hold there, so say so")
                 elif abs(there) <= abs(now) / 2:

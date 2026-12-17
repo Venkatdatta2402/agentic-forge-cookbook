@@ -1,0 +1,1362 @@
+[
+ {
+  "id": "Q3",
+  "run": 1,
+  "question": "Where in India are women least likely to be in the labour force?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1"
+   ],
+   "of": 3,
+   "measure named": true,
+   "checks": {},
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": 8
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 2,
+   "precision": 0.5,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the female LFPR (PS+SS) for each state in the LFPR_annual_2025 table and report the lowest value and its state (year 2025).",
+     "Find the female LFPR (PS+SS) for each state in the LFPR_julyjune_2023-24 table and report the lowest value and its state (year 2023‑24)."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "measure": "PS+SS",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-804b61",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "measure": "PS+SS"
+      }
+     },
+     "kind": "ok",
+     "result": "value-01c510",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "measure": "PS+SS",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-804b61",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "measure": "PS+SS"
+      }
+     },
+     "kind": "ok",
+     "result": "value-01c510",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "compare",
+     "args": "{\"by\":\"state\",\"table\":\"lfpr_annual\",\"where\":{\"gender\":\"female\"}}",
+     "kind": "ok",
+     "result": "compare-e9c307",
+     "said": null,
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"by\":\"state\",\"table\":\"lfpr_julyjune\",\"where\":{\"gender\":\"female\",\"measure\":\"PS+SS\",\"period\":\"2023-24\"}}",
+     "kind": "ok",
+     "result": "value-6c785a",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "compare",
+      "args": {
+       "by": "state",
+       "table": "lfpr_annual",
+       "where": {
+        "gender": "female"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-f015e9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "by": "state",
+       "table": "lfpr_julyjune",
+       "where": {
+        "gender": "female",
+        "measure": "PS+SS",
+        "period": "2023-24"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-7274b3",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 29557,
+   "by agent": {
+    "datasets": 1389,
+    "groups": 523,
+    "lead": 10655,
+    "indicators": 988,
+    "analyst": 16002
+   },
+   "model calls": 11,
+   "seconds": 175.3,
+   "waited": 259.4,
+   "cost if paid": 0.00498,
+   "groq errors": [],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 0
+  },
+  "answer": "In the most recent annual release (2025), women’s labour‑force participation is lowest in Delhi, where the PS + SS LFPR is 13.1 % for ages 15 +. In the latest July‑June series (2023‑24), the lowest female LFPR is in Lakshadweep, at 17.1 % (PS + SS). Note: the annual figures (2025, usual status (PS+SS)) and the July-June figures (2023-24, usual status (PS+SS)) are not directly comparable: July-June and annual figures."
+ },
+ {
+  "id": "Q1",
+  "run": 1,
+  "question": "Why do young women in cities struggle to find work?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [],
+   "of": 3,
+   "measure named": true,
+   "checks": {
+    "no cause read in": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": null,
+    "S2": null
+   },
+   "recall": 0.0,
+   "missed": [
+    "S1",
+    "S2"
+   ],
+   "analyses chosen": 3,
+   "precision": 0.0,
+   "wasted": 0,
+   "refused": 0,
+   "single figures chained": [],
+   "tasks": {
+    "call 4": [
+     "Find UR for urban women aged 15-29 and compare to urban men same age and to all women 15-29, using UR_julyjune_2023-24.",
+     "Find LFPR for urban women aged 15-29 and compare to urban men same age and to all women 15-29, using LFPR_julyjune_2023-24.",
+     "Find the share of employment status (e.g., regular wage/salaried, casual, self‑employed) for urban women aged 15-29 and compare to urban men same age, using BYSTATUS_julyjune_2023-24."
+    ],
+    "call 5": [
+     "Find UR for urban women aged 15-29 and compare to urban men same age and to all women 15-29, using UR_julyjune_2023-24.",
+     "Find LFPR for urban women aged 15-29 and compare to urban men same age and to all women 15-29, using LFPR_julyjune_2023-24."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 2,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "byenterprise_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "byenterprise_annual: say which enterprise (1.proprietary and partnership, 2.govt./local body/ public sector enterprises, 3.autonomous bodies, 4.public/ private limited company, 5.cooperative societies",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c8c171",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a3dff0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-dff950",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 9,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-0f2941",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-1fb4e9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "age": "15-29 years"
+      }
+     },
+     "kind": "ok",
+     "result": "value-b9d939",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-f0c0f7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "lfpr_annual",
+      "where": {
+       "gender": "male",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-fcc238",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-757ab7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "male",
+       "sector": "urban"
+      }
+     },
+     "kind": "ok",
+     "result": "value-db4fc9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "gap",
+     "args": "{\"a\":\"female\",\"across\":null,\"b\":\"male\",\"field\":\"gender\",\"table\":\"ur_julyjune\",\"where\":{\"age\":\"15-29 years\",\"period\":\"2023-24\",\"sector\":\"urban\"}}",
+     "kind": "ok",
+     "result": "gap-51dc0e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 17,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "value",
+     "args": "{\"table\":\"lfpr_julyjune\",\"where\":[{\"age\":\"15-29 years\",\"gender\":\"female\",\"sector\":\"urban\"},{\"age\":\"15-29 years\",\"gender\":\"male\",\"sector\":\"urban\"},{\"age\":\"15-29 years\",\"gender\":\"female\"}]}",
+     "kind": "ok",
+     "result": "value-2dc862",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 19,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "table": "lfpr_julyjune",
+       "where": [
+        {
+         "age": "15-29 years",
+         "gender": "female",
+         "sector": "urban"
+        },
+        {
+         "age": "15-29 years",
+         "gender": "male",
+         "sector": "urban"
+        },
+        {
+         "age": "15-29 years",
+         "gender": "female"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-60d5bd",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 20,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "value",
+     "args": "{\"table\":\"ur_julyjune\",\"where\":[{\"age\":\"15-29 years\",\"gender\":\"female\",\"period\":\"2023-24\",\"sector\":\"urban\"},{\"age\":\"15-29 years\",\"gender\":\"male\",\"period\":\"2023-24\",\"sector\":\"urban\"},{\"age\":\"15-29 years\",\"gender\":\"female\",\"period\":\"2023-24\",\"sector\":\"rural + urban\"}]}",
+     "kind": "ok",
+     "result": "value-b6e829",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 22,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "gap",
+      "args": {
+       "a": "female",
+       "across": null,
+       "b": "male",
+       "field": "gender",
+       "table": "ur_julyjune",
+       "where": {
+        "age": "15-29 years",
+        "period": "2023-24",
+        "sector": "urban"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-70dbfb",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 23,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "value",
+      "args": {
+       "table": "ur_julyjune",
+       "where": [
+        {
+         "age": "15-29 years",
+         "gender": "female",
+         "period": "2023-24",
+         "sector": "urban"
+        },
+        {
+         "age": "15-29 years",
+         "gender": "male",
+         "period": "2023-24",
+         "sector": "urban"
+        },
+        {
+         "age": "15-29 years",
+         "gender": "female",
+         "period": "2023-24",
+         "sector": "rural + urban"
+        }
+       ]
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-b8fbb0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 47081,
+   "by agent": {
+    "datasets": 1388,
+    "groups": 519,
+    "task check: groups": 1358,
+    "lead": 16770,
+    "indicators": 1939,
+    "analyst": 25107
+   },
+   "model calls": 17,
+   "seconds": 146.7,
+   "waited": 189.4,
+   "cost if paid": 0.008112,
+   "groq errors": [
+    "400 | tool_use_failed | Tool call validation failed: tool call validation failed: parameters for tool gap did not match schema: errors: [`/a`: expected string, but got array, `/a/0`: expected string, but got object, `/b`: expected string, but got object] | generated: {\"name\": \"gap\", \"arguments\": {\"a\":[{\"gender\":\"female\",\"sector\":\"urban\"}],\"b\":{\"gender\":\"female\"},\"field\":\"sector\",\"table\":\"ur_julyjune\",\"where\":{\"age\":\"15-29 years\",\"period\":\"2023-24\"}}}"
+   ],
+   "recovered": 0,
+   "tasks stopped": [],
+   "tasks refused": 1
+  },
+  "answer": "Young urban women (age 15‑29) face a much higher unemployment rate and a far lower labour‑force participation than their male peers and than women of the same age overall. In the 2023‑24 July‑June year their unemployment rate was 20.1%, compared with 12.8% for urban men of the same age and 11% for all women aged 15‑29 across urban and rural areas. Their labour‑force participation rate was only 23.8%, versus 59.9% for urban men of the same age and 28.8% for all women aged 15‑29."
+ },
+ {
+  "id": "Q2",
+  "run": 1,
+  "question": "Is unemployment rising in 2026?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "says March 2026 is not published": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": null,
+    "S2": null
+   },
+   "recall": 0.0,
+   "missed": [
+    "S1",
+    "S2"
+   ],
+   "analyses chosen": 3,
+   "precision": 0.0,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 3": [
+     "Find the monthly unemployment rate trend for All India (all ages) in 2026 and state if it is rising, falling or flat.",
+     "Find the monthly unemployment rate trend for males and females in 2026 and state if each is rising, falling or flat.",
+     "Find the monthly unemployment rate trend for rural and urban sectors in 2026 and state if each is rising, falling or flat."
+    ],
+    "call 4": [
+     "Find the monthly unemployment rate trend for All India (all ages) in 2026 and state if it is rising, falling or flat.",
+     "Find the monthly unemployment rate trend for males and females in 2026 and state if each is rising, falling or flat."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_monthly",
+      "where": {
+       "age": "All ages"
+      }
+     },
+     "kind": "ok",
+     "result": "value-688c7c",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":\"2026-12\",\"start\":\"2026-01\",\"table\":\"ur_monthly\",\"where\":{\"age\":\"All ages\"}}",
+     "kind": "refused",
+     "result": null,
+     "said": "ur_monthly has no period 2026-12. Stored: 2025-04 to 2026-02, 2026-04 to 2026-10",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 7,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "trend",
+     "args": "{\"by\":\"gender\",\"table\":\"ur_monthly\",\"where\":{\"gender\":[\"male\",\"female\"]}}",
+     "kind": "ok",
+     "result": "trend-bf3610",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 8,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "trend",
+     "args": "{\"by\":null,\"end\":\"2026-10\",\"start\":\"2026-01\",\"table\":\"ur_monthly\",\"where\":{\"age\":\"All ages\"}}",
+     "kind": "ok",
+     "result": "trend-379c4e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": null,
+       "end": "2026-10",
+       "start": "2026-01",
+       "table": "ur_monthly",
+       "where": {
+        "age": "All ages"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-68c53d",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "trend",
+      "args": {
+       "by": "gender",
+       "table": "ur_monthly",
+       "where": {
+        "gender": [
+         "male",
+         "female"
+        ]
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-bc5a4f",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 41653,
+   "by agent": {
+    "datasets": 1374,
+    "groups": 500,
+    "lead": 12692,
+    "indicators": 948,
+    "analyst": 25478,
+    "lead: rewrite brief": 661
+   },
+   "model calls": 15,
+   "seconds": 141.7,
+   "waited": 211.6,
+   "cost if paid": 0.007041,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"The monthly unemployment rate for All India (all ages) in 2026 shows no clear trend, being essentially flat.\",\n  \"results\": [\"trend-379c4e\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"answer\": \"The monthly unemployment rate in 2026 shows no clear rise overall; it is essentially flat for All India (all ages) with a change of –0.1 percentage points from January to October 2026 (–0.01 points per month). By gender, the rate is flat for females (no change) and slightly falling fo"
+   ],
+   "recovered": 2,
+   "tasks stopped": [],
+   "tasks refused": 1
+  },
+  "answer": "The monthly unemployment rate in 2026 shows no clear rise overall; it is essentially flat for All India (all ages) with a change of –0.1 percentage points from January to October 2026 (–0.01 points per month). By gender, the rate is flat for females (no change) and slightly falling for males (–0.4 points over the period, –0.02 points per month). March 2026 data are not available."
+ },
+ {
+  "id": "Q4",
+  "run": 1,
+  "question": "What is the unemployment rate of Muslim women in Kerala?",
+  "outcome": {
+   "brief": true,
+   "stopped": null,
+   "points": [
+    "P1",
+    "P2"
+   ],
+   "of": 2,
+   "measure named": true,
+   "checks": {
+    "says it is not published": true
+   },
+   "numbers not in any result": [],
+   "numbers only in a profile": [],
+   "cause words": []
+  },
+  "path": {
+   "steps": {
+    "S1": 2,
+    "S2": 19
+   },
+   "recall": 1.0,
+   "missed": [],
+   "analyses chosen": 3,
+   "precision": 0.33,
+   "wasted": 1,
+   "refused": 1,
+   "single figures chained": [],
+   "tasks": {
+    "call 9": [
+     "Find the unemployment rate (UR, PS+SS, ages 15+) for female gender in Kerala state (annual 2025) and note the figure and its change since 2024.",
+     "Find the unemployment rate (UR, PS+SS, ages 15+) for female gender of Islam religion (national total) (annual 2025) and note the figure and its change since 2024."
+    ],
+    "call 22": [
+     "Find the unemployment rate (UR, PS+SS, ages 15+) for female gender in Kerala state (annual 2025) and note the figure and its change since 2024."
+    ]
+   },
+   "calls": [
+    {
+     "n": 1,
+     "by": "code",
+     "path": "",
+     "tool": "tables",
+     "args": {},
+     "kind": "ok",
+     "result": "tables-bf21a9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 2,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "religion": "Islam",
+       "state": "Kerala"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "ur_annual: gender x religion x state is not published together. Published together: education x gender x sector x state; gender x religion x sector; gender x sector x social",
+     "covered": [
+      "S1"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 3,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_julyjune",
+      "where": {
+       "gender": "female",
+       "religion": "Islam",
+       "state": "Kerala"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "ur_julyjune: gender x religion x state is not published together. Published together: education x gender x sector x state; gender x religion x sector; gender x sector x social",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 4,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "religion": "Islam",
+       "state": "Kerala"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "ur_annual: religion x state is not published together. Published together: education x gender x sector x state; gender x religion x sector; gender x sector x social",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 5,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_julyjune",
+      "where": {
+       "religion": "Islam",
+       "state": "Kerala"
+      }
+     },
+     "kind": "refused",
+     "result": null,
+     "said": "ur_julyjune: religion x state is not published together. Published together: education x gender x sector x state; gender x religion x sector; gender x sector x social",
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 6,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "state": "Kerala"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c4e5bf",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 7,
+     "by": "code",
+     "path": "",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "religion": "Islam"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a5ffb3",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 10,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-ef9a27",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 11,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "state": "Kerala"
+      }
+     },
+     "kind": "ok",
+     "result": "value-8c50d0",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 12,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above"
+      }
+     },
+     "kind": "ok",
+     "result": "value-5e79e9",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 13,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-ef9a27",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 14,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "religion": "Islam"
+      }
+     },
+     "kind": "ok",
+     "result": "value-7f08b7",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 15,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above"
+      }
+     },
+     "kind": "ok",
+     "result": "value-5e79e9",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 16,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "state": "Kerala"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c4e5bf",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 17,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "religion": "Islam"
+      }
+     },
+     "kind": "ok",
+     "result": "value-a5ffb3",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 18,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f1",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":{\"gender\":\"female\",\"measure\":\"PS+SS\",\"period\":[\"2024\",\"2025\"],\"state\":\"Kerala\"}}",
+     "kind": "refused",
+     "result": null,
+     "said": "for several periods use series, trend or average (or value, which takes a list of periods)",
+     "covered": [],
+     "repeated": false,
+     "wasted": true
+    },
+    {
+     "n": 19,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f2",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":{\"age\":\"15 years and above\",\"gender\":\"female\",\"measure\":\"PS+SS\",\"religion\":\"Islam\"}}",
+     "kind": "ok",
+     "result": "change-399a21",
+     "said": null,
+     "covered": [
+      "S2"
+     ],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 21,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": {
+        "age": "15 years and above",
+        "gender": "female",
+        "measure": "PS+SS",
+        "religion": "Islam"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-a30850",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 23,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "gender": "female"
+      }
+     },
+     "kind": "ok",
+     "result": "value-ef9a27",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 24,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above",
+       "state": "Kerala"
+      }
+     },
+     "kind": "ok",
+     "result": "value-8c50d0",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 25,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "measure": "PS+SS",
+       "age": "15 years and above"
+      }
+     },
+     "kind": "ok",
+     "result": "value-5e79e9",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 26,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "value",
+     "args": {
+      "table": "ur_annual",
+      "where": {
+       "gender": "female",
+       "state": "Kerala"
+      }
+     },
+     "kind": "ok",
+     "result": "value-c4e5bf",
+     "said": null,
+     "covered": [],
+     "repeated": true,
+     "wasted": false
+    },
+    {
+     "n": 27,
+     "by": "model",
+     "path": "lead > ask_analysts > analyst f3",
+     "tool": "change",
+     "args": "{\"by\":null,\"table\":\"ur_annual\",\"where\":{\"gender\":\"female\",\"state\":\"Kerala\"}}",
+     "kind": "ok",
+     "result": "change-c4e5bf",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    },
+    {
+     "n": 29,
+     "by": "code",
+     "path": "lead > ask_analysts",
+     "tool": "recheck",
+     "args": {
+      "analysis": "change",
+      "args": {
+       "by": null,
+       "table": "ur_annual",
+       "where": {
+        "gender": "female",
+        "state": "Kerala"
+       }
+      }
+     },
+     "kind": "ok",
+     "result": "recheck-fe221e",
+     "said": null,
+     "covered": [],
+     "repeated": false,
+     "wasted": false
+    }
+   ]
+  },
+  "cost": {
+   "tokens": 47235,
+   "by agent": {
+    "datasets": 1388,
+    "groups": 484,
+    "task check: groups": 1591,
+    "lead": 17444,
+    "indicators": 1436,
+    "analyst": 24892
+   },
+   "model calls": 20,
+   "seconds": 172.1,
+   "waited": 207.6,
+   "cost if paid": 0.008122,
+   "groq errors": [
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"The unemployment rate for female Muslims (ages 15+) fell to 3.6% in 2025, a decrease of 0.1 points from 2024.\",\n  \"results\": [\"change-399a21\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: {\n  \"claim\": \"Kerala's female unemployment rate (PS+SS, ages 15+) fell to 6.4% in 2025, a drop of 4.3 points from 2024.\",\n  \"results\": [\"change-c4e5bf\"]\n}",
+    "400 | tool_use_failed | Tool choice is required, but model did not call a tool | generated: **Answer**  \nThe PLFS does not publish an unemployment‑rate series that breaks down simultaneously by state *and* religion. The closest available figures are:\n\n* Female unemployment in Kerala (all religions) fell to **6.4 %** in 2025 (PS + SS, ages 15 +), down **4.3 percentage points** from 2024.【f3"
+   ],
+   "recovered": 2,
+   "tasks stopped": [
+    "the same tool call with identical arguments repeated"
+   ],
+   "tasks refused": 0
+  },
+  "answer": "The PLFS does not publish an unemployment‑rate series that breaks down simultaneously by state and religion, so the exact unemployment rate for Muslim women in Kerala is not available. The nearest published figures are: female unemployment in Kerala (all religions) fell to 6.4 % in 2025 (PS + SS, ages 15 +), a decline of 4.3 percentage points from 2024; and female unemployment among Muslims nationwide fell to 3.6 % in 2025 (PS + SS, ages 15 +), a decline of 0.1 percentage point from 2024."
+ }
+]

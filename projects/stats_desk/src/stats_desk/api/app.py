@@ -18,7 +18,8 @@ Endpoints
     POST /briefs/{id}/resume   carry on a question stopped partway (paused, or its page closed),
                            from its record; key as above; the same stream
     GET  /briefs/{id}      a brief by its link (while it runs too: status "running", findings so far)
-    GET  /examples         the few briefs chosen as public examples
+    GET  /briefs/{id}/steps  the steps the page was shown, each at its second into the run (replayed)
+    GET  /examples        the few briefs chosen as public examples
     GET  /profiles         the profiles' names and the release;  GET /profiles/{name} one profile
     GET  /health           the analysis server, questions running, the free keys' tokens left
 
@@ -190,6 +191,15 @@ def create_app(store: Store | None = None, connect=None, check_key=check_groq_ke
         if doc is None:
             raise HTTPException(404, f"No brief {brief_id}.")
         return Record.from_doc(doc).view()
+
+    @app.get("/briefs/{brief_id}/steps")
+    async def steps(brief_id: str):
+        """What the page was shown while it ran, each step at its second into the run: the page
+        replays them. Runs from before steps were kept have none."""
+        doc = await desk.store.get(brief_id)
+        if doc is None:
+            raise HTTPException(404, f"No brief {brief_id}.")
+        return {"steps": Record.from_doc(doc).steps}
 
     @app.post("/questions")
     async def question(ask: Ask, request: Request, x_groq_key: str | None = Header(default=None)):

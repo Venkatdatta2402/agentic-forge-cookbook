@@ -6,6 +6,7 @@ import pytest
 from conftest import REAL
 
 from stats_desk.core.llm import count_tokens
+from stats_desk.datasets import DATASETS
 from stats_desk.release.build import build_profiles, interactions, profile
 from stats_desk.release.cells import ProfileShapeError, guard, verify_totals
 # PLFS's raw rows read with PLFS's column map (the checks themselves are every dataset's)
@@ -72,7 +73,7 @@ def test_a_release_with_a_new_shape_stops_the_build_instead_of_publishing():
         guard([{**r, "disability": "none"} for r in rows], Cells(rows))
 
 
-@pytest.mark.parametrize("key", ["plfs", "cpi"])
+@pytest.mark.parametrize("key", list(DATASETS))
 def test_every_datasets_store_stops_a_total_outside_its_parts(key):
     """The check is the store's, so no dataset's build can skip it."""
     from stats_desk.datasets import DATASETS

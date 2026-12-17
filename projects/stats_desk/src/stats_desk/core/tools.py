@@ -49,9 +49,13 @@ def _strip_titles(schema):
     """Trim what Pydantic emits to what the model needs; every token here is paid on every call.
 
     Titles say nothing the name doesn't. An optional field comes out as anyOf [type, null] with
-    "default": null; not being in `required` already says it's optional. `additionalProperties`
-    is dropped: unknown arguments are still refused, by the pydantic check on our side. Measured
-    on the labour analyst: 837 tokens of tool schemas, sent with each of its 8 calls.
+    "default": null; not being in `required` already says it's optional, so "default" goes and the
+    anyOf is written as one type list, [type, "null"]. The null stays: Groq checks a call against
+    the schema it was sent, and refused 13 calls in the saved span runs for an optional field
+    written null ("`/by`: expected string, but got null"), when the null had been taken out here.
+    `additionalProperties` is dropped: unknown arguments are still refused, by the pydantic check
+    on our side. Measured on the labour analyst: 837 tokens of tool schemas, sent with each of its
+    8 calls.
     """
     if isinstance(schema, dict):
         schema.pop("title", None)
@@ -62,9 +66,9 @@ def _strip_titles(schema):
         options = schema.get("anyOf")
         if isinstance(options, list):
             rest = [o for o in options if o != {"type": "null"}]
-            if len(rest) == 1 and len(rest) < len(options):
+            if len(rest) == 1 and len(rest) < len(options) and isinstance(rest[0].get("type"), str):
                 schema.pop("anyOf")
-                schema.update(rest[0])
+                schema.update({**rest[0], "type": [rest[0]["type"], "null"]})
         for value in list(schema.values()):
             _strip_titles(value)
     elif isinstance(schema, list):
