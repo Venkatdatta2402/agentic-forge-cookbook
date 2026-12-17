@@ -1,5 +1,5 @@
 """The generic source: a dataset's rows as clean tables from its description alone, with no module
-of its own (plan step 3, part 2; DESIGN.md §3.4). A dataset whose description the importer drafted
+of its own (plan step 3, part 2; NOTES.md §3.4). A dataset whose description the importer drafted
 and a person reviewed (release/importer.py, datasets/README.md) is built by this; a dataset with
 quirks no description says (PLFS's unstated ages, NAS's several estimates a year, WPI's worked-out
 inflation) keeps a module of its own, release/sources/<key>.py, which `sources.source` prefers.

@@ -1,5 +1,5 @@
 """The importer: a dataset's description drafted from what MoSPI says of it and a sample of its
-rows, for a person to review (plan step 3, DESIGN.md §3.4). No model calls, no tokens.
+rows, for a person to review (plan step 3, NOTES.md §3.4). No model calls, no tokens.
 
     probe(mospi, mcp)        live: the listing, get_indicators, get_metadata, and one whole
                              period of rows per base and frequency (saved as data/probes/<key>.json)

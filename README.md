@@ -13,7 +13,8 @@ context, multi-agent orchestration and MCP. Then it rebuilds real projects with 
 frameworks and compares each against the hand-built version.
 
 **Contents:** [Why this repo](#why-this-repo) · [Learning path](#the-learning-path) ·
-[Chapters](#chapters) · [Quick start](#quick-start) · [API keys](#api-keys) ·
+[Chapters](#chapters) · [Project: Stats Desk](#project-stats-desk) ·
+[Quick start](#quick-start) · [API keys](#api-keys) ·
 [Repository layout](#repository-layout) · [Conventions](#conventions) · [License](#license)
 
 ---
@@ -58,6 +59,14 @@ Chapters build in order, but each one stands on its own and says which earlier p
 | 06 | [Orchestration](06_orchestration/) | How do *different* agents work together? | 5 | A rule in the supervisor fixed routing 8/8; better agent descriptions fixed it 0/8 |
 | 07 | [MCP](07_mcp/) | How do I use tools from other programs, and share my own? | 6 | A tool looks exactly the same over MCP. What changes is that it runs in a separate program, and that program is not a sandbox |
 | 08 | [Frameworks](08_frameworks/) | What do frameworks add, hide and cost? | 8 projects | LangChain, LangGraph, CrewAI, AutoGen, LlamaIndex, Mem0, LangSmith and Langfuse, each against a scratch build |
+
+## Project: Stats Desk
+
+[**Stats Desk**](projects/stats_desk/) puts the chapters' ideas into one application: ask a question
+about India in plain English, and a team of agents answers it from the government's published
+statistics, with code checking every number. It has its own web page, data pipeline, tests and
+evaluation. Start with its [README](projects/stats_desk/README.md); its
+[design document](projects/stats_desk/DESIGN.md) gives the reason for each choice.
 
 ## Quick start
 
@@ -113,7 +122,8 @@ agentic-forge-cookbook/
 ├── 02_agent_runtime/ … 07_mcp/
 ├── 08_frameworks/           one folder per framework, each a self-contained project
 │   └── 01_langchain/ …      modules, one notebook, stand-ins, offline tests
-├── environment.yml          the single environment for everything
+├── projects/stats_desk/     a full application, with its own environment (uv)
+├── environment.yml          the single environment for the chapters
 └── .env.example             every key, with where to get it
 ```
 
@@ -134,7 +144,7 @@ reasoning behind each decision.
 
 ## Running the offline tests
 
-Only chapter 8 has separate tests. Each project there has stand-ins for every model call
+Among the chapters, only chapter 8 has separate tests (Stats Desk has its own; see its README). Each project there has stand-ins for every model call
 (`*_stubs.py`) and tests that make no API calls (`test_*.py`). Chapters 1–7 have no test files;
 their checks run inside the notebooks.
 

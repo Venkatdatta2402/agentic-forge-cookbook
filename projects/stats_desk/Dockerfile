@@ -21,14 +21,14 @@ RUN uv sync --locked --no-dev --no-editable
 FROM python:3.13-slim
 # links the image on GitHub Container Registry to its repository
 LABEL org.opencontainers.image.source=https://github.com/Venkatdatta2402/agentic-forge-cookbook
-LABEL org.opencontainers.image.description="Stats Desk: agents answering questions on India's labour statistics (MoSPI PLFS)"
+LABEL org.opencontainers.image.description="Stats Desk: agents answering questions on India's official statistics (MoSPI)"
 # the folders first, readable and enterable (755): a COPY --chmod that creates them gives them the
 # file's 444 too, and the app then can't reach the release file (found on the first build)
 RUN useradd --create-home --uid 10001 desk && mkdir -p /app/data/release
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 # one release file per dataset; the server reads the folder
-COPY --chmod=444 data/release/plfs.duckdb data/release/cpi.duckdb /app/data/release/
+COPY --chmod=444 data/release/*.duckdb /app/data/release/
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     STATS_DESK_RELEASE=/app/data/release \

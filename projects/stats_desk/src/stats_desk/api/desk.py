@@ -7,7 +7,7 @@ this was first written) keeps a machine only while requests are open and scales 
 so a question left running after its stream closed would be cut off. What it found by then is
 saved, status "stopped", and it can be carried on.
 
-Keys (DESIGN.md section 7):
+Keys (DESIGN.md, "Serving"):
   - the user's own: checked first with Groq's model list (no tokens), used for this question
     only (llm.using_key), never stored or logged.
   - none: a free question on one of the desk's keys (config.FREE_KEYS, one per Groq

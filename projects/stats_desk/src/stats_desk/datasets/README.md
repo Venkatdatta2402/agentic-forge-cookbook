@@ -263,7 +263,7 @@ OPTIONAL and says who reads it. Then:
   MoSPI needs before it returns such years goes in `[source]` (PLFS: `year_types`). An indicator
   published in both kinds of year has two tables (`ur_annual`, `ur_julyjune`), which are two
   series, never one line. Every tool then follows one rule, with nothing to add per dataset
-  (DESIGN.md §3.4, `analyses.in_series`): a named period goes to the series it is written in;
+  (NOTES.md §3.4, `analyses.in_series`): a named period goes to the series it is written in;
   one moment goes to the newest; all of time gives each series apart; a year asked in a kind
   that isn't published gets the years sharing the most months with it, each its own figure,
   never averaged; years of two kinds in one call are given side by side. "2023-24" is written
@@ -433,7 +433,7 @@ Ask first, and run each case twice.
 
 ## 8. Write it up
 
-Add an entry to DESIGN.md §3.4 covering what was particular to this dataset, any change to
+Add an entry to NOTES.md §3.4 covering what was particular to this dataset, any change to
 shared code and why, and the live results.
 
 Then revise this README and `_template.toml` from what the dataset taught: new keys, a shape,

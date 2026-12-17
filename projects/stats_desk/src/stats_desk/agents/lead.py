@@ -1106,7 +1106,7 @@ class Investigation:
         small call (grouping.py), made only when the names come from two fields or more. Span
         tests: a lead put "Muslim women" and "Kerala" in one task in 1 of 4 plans, a combination
         not published; a check on the names alone couldn't tell it from "Muslim women against women
-        in Kerala", which is. Eval (evals/grouping.py, every such task leads wrote): see DESIGN.md."""
+        in Kerala", which is. Eval (evals/grouping.py, every such task leads wrote): see NOTES.md."""
         _, values = catalogue(self.tables)
         names = names_in(task, values)
         if len({f for f, _ in names}) < 2:

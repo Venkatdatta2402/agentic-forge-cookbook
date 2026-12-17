@@ -523,8 +523,11 @@ details.ev summary:hover { color: var(--fg); }
     const box = $("#tools"); box.innerHTML = "";
     for (const t of TOOLS) { const c = el("span", "tool"); c.id = `tool-${t}`; c.append(el("span", null, t), el("span", "n", "0")); box.append(c); }
   }
+  // a tool's chip, or null: code's picks come as calls too ("datasets: PLFS"), which have no chip and
+  // whose names make no valid selector
+  const chipOf = tool => document.getElementById(`tool-${tool}`);
   function flashTool(tool, bad) {
-    const c = $(`#tool-${tool}`); if (!c) return;
+    const c = chipOf(tool); if (!c) return;
     c.classList.remove("hot", "bad"); void c.offsetWidth;
     c.classList.add(bad ? "bad" : "hot", "used");
     clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove("hot", "bad"), 700);
@@ -779,7 +782,7 @@ details.ev summary:hover { color: var(--fg); }
           break;
         }
         run.analyses++;
-        const chip = $(`#tool-${e.tool}`);
+        const chip = chipOf(e.tool);
         if (chip) { const n = $(".n", chip); n.textContent = String(+n.textContent + 1); }
         if (who === "code") {
           if (e.finding) { run.checking.add(e.finding); meta("code").checks++; showMeta("code"); }
@@ -805,7 +808,7 @@ details.ev summary:hover { color: var(--fg); }
           log(who, e.step, true);
           break;
         }
-        const chip = $(`#tool-${e.tool}`);
+        const chip = chipOf(e.tool);
         pulse(chip, nodeOf(who), e.refused ? "var(--bad)" : cssVar("server"));
         if (e.refused) {
           flashTool(e.tool, true);
